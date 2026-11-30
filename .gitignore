@@ -30,7 +30,6 @@ secrets.*.json
 Thumbs.db
 
 # Local materials that contain credentials or are outside the application
-/postman/collections/adminlogin/http-localhost-5000-api-users-login.request.yaml
-/postman/environments/
-/postman/globals/
+/.postman/
+/postman/
 /webInfo/*.pdf
