@@ -1,6 +1,5 @@
 const { spawnSync } = require("node:child_process");
 const { cpSync, existsSync, mkdtempSync, rmSync } = require("node:fs");
-const { tmpdir } = require("node:os");
 const path = require("node:path");
 
 const frontend = path.resolve(__dirname, "../../frontend");
@@ -9,7 +8,7 @@ if (!existsSync(path.join(frontend, "package-lock.json"))) {
   process.exit(0);
 }
 
-const workspace = mkdtempSync(path.join(tmpdir(), "tokio-frontend-"));
+const workspace = mkdtempSync(path.resolve(__dirname, "../.frontend-build-"));
 try {
   for (const entry of ["package.json", "package-lock.json", "index.html", "vite.config.js", "src", "public"]) {
     cpSync(path.join(frontend, entry), path.join(workspace, entry), { recursive: true });
