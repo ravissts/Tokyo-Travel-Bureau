@@ -1,0 +1,484 @@
+
+import { useEffect, useState } from "react";
+import { useNavigate, useParams } from "react-router-dom";
+import {
+  ArrowLeft,
+  User,
+  Save,
+  X,
+  Users,
+  MapPin,
+  FileText,
+} from "lucide-react";
+
+import AdminSidebar from "../../components/layout/AdminSidebar";
+import AdminHeader from "../../components/layout/AdminHeader";
+
+import {
+  getClientById,
+  updateClient,
+} from "../../services/clientService";
+
+function EditClient() {
+  const navigate = useNavigate();
+  const { id } = useParams();
+
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+
+  const [formData, setFormData] = useState({
+    fullName: "",
+    email: "",
+    mobileNumber: "",
+    alternateNumber: "",
+    address: "",
+    city: "",
+    numberOfAdults: 1,
+    numberOfChildren: 0,
+    numberOfInfants: 0,
+    assignedAgent: "",
+    status: "NEW_ENQUIRY",
+    specialRequirements: "",
+    internalNotes: "",
+  });
+
+  // Fetch Existing Client
+  useEffect(() => {
+    const fetchClient = async () => {
+      try {
+        setLoading(true);
+        setError("");
+
+        const response = await getClientById(id);
+
+        const client =
+          response.client ||
+          response.data?.client ||
+          response.data;
+
+        if (!client) {
+          throw new Error("Client details not found.");
+        }
+
+        setFormData({
+          fullName: client.fullName || "",
+          email: client.email || "",
+          mobileNumber: client.mobileNumber || "",
+          alternateNumber: client.alternateNumber || "",
+          address: client.address || "",
+          city: client.city || "",
+          numberOfAdults: client.numberOfAdults ?? 1,
+          numberOfChildren: client.numberOfChildren ?? 0,
+          numberOfInfants: client.numberOfInfants ?? 0,
+          assignedAgent:
+            client.assignedAgent?._id ||
+            client.assignedAgent ||
+            "",
+          status: client.status || "NEW_ENQUIRY",
+          specialRequirements: client.specialRequirements || "",
+          internalNotes: client.internalNotes || "",
+        });
+      } catch (err) {
+        console.error("Fetch Client Error:", err);
+
+        setError(
+          err.response?.data?.message ||
+          err.message ||
+          "Failed to load client details."
+        );
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    if (id) {
+      fetchClient();
+    }
+  }, [id]);
+
+  // Handle Input Changes
+  const handleChange = (e) => {
+    const { name, value } = e.target;
+
+    setFormData((prev) => ({
+      ...prev,
+      [name]: value,
+    }));
+  };
+
+  // Update Client
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+
+    try {
+      setSaving(true);
+
+      const clientData = {
+        ...formData,
+        numberOfAdults: Number(formData.numberOfAdults),
+        numberOfChildren: Number(formData.numberOfChildren),
+        numberOfInfants: Number(formData.numberOfInfants),
+      };
+
+      if (!clientData.assignedAgent) {
+        delete clientData.assignedAgent;
+      }
+
+      const response = await updateClient(id, clientData);
+
+      alert(response.message || "Client updated successfully!");
+
+      navigate("/admin/clients");
+    } catch (err) {
+      console.error("Update Client Error:", err);
+
+      alert(
+        err.response?.data?.message ||
+        "Failed to update client. Please try again."
+      );
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const inputClass =
+    "min-h-12 w-full rounded-xl border border-slate-300 bg-white px-3.5! py-2.5! text-base text-slate-900 outline-none transition-colors placeholder:text-slate-500 focus:border-[#063d54] focus:ring-4 focus:ring-[#063d54]/10 sm:text-sm";
+
+  const labelClass =
+    "mb-2! block text-sm font-semibold text-slate-800";
+
+  return (
+    <div className="min-h-dvh bg-[#f3f7f9] lg:flex">
+      <AdminSidebar dashboard />
+
+      <div className="min-w-0 flex-1">
+        <AdminHeader dashboard />
+
+        <main className="mx-auto! grid w-full max-w-5xl gap-5 px-4! py-5! sm:gap-6 sm:px-6! sm:py-8! lg:px-8!">
+
+          {/* Page Header */}
+          <div>
+            <button
+              type="button"
+              onClick={() => navigate(`/admin/clients/${id}`)}
+              className="mb-3! inline-flex min-h-11 items-center gap-2 rounded-lg text-sm font-semibold text-[#063d54] underline-offset-4 hover:underline"
+            >
+              <ArrowLeft size={17} aria-hidden="true" />
+              Back to Client Details
+            </button>
+
+            <h2 className="text-2xl font-bold tracking-tight text-[#063d54] sm:text-3xl">
+              Edit Client
+            </h2>
+
+            <p className="mt-1! text-sm leading-6 text-slate-600">
+              Update client information and travel details.
+            </p>
+          </div>
+
+          {loading ? (
+            <div role="status" className="rounded-2xl border border-slate-200 bg-white px-4! py-10! text-center text-sm text-slate-600 shadow-sm">
+              Loading client details...
+            </div>
+          ) : error ? (
+            <div className="rounded-2xl border border-slate-200 bg-white px-4! py-10! text-center shadow-sm">
+              <p role="alert" className="wrap-anywhere text-sm text-red-700">{error}</p>
+
+              <button
+                type="button"
+                onClick={() => navigate("/admin/clients")}
+                className="mt-3! min-h-11 text-sm font-semibold text-[#063d54] underline underline-offset-4"
+              >
+                Back to Clients
+              </button>
+            </div>
+          ) : (
+            <form onSubmit={handleSubmit} className="grid min-w-0 gap-4 sm:gap-5">
+
+              {/* Personal Information */}
+              <section className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4! shadow-sm sm:p-6!">
+                <div className="mb-4! flex items-center gap-3 border-b border-slate-200 pb-3! sm:mb-5! sm:pb-4!">
+                  <div className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#E9F6F9] text-[#063d54]">
+                    <User size={20} aria-hidden="true" />
+                  </div>
+
+                  <div>
+                    <h3 className="text-lg font-semibold tracking-tight text-[#063d54]">
+                      Personal Information
+                    </h3>
+                    <p className="text-sm leading-5 text-slate-600">
+                      Update the client's basic details
+                    </p>
+                  </div>
+                </div>
+
+                <div className="grid gap-4 sm:grid-cols-2 sm:gap-5">
+                  <div>
+                    <label htmlFor="edit-client-fullName" className={labelClass}>Full Name *</label>
+                    <input
+                      id="edit-client-fullName"
+                      type="text"
+                      name="fullName"
+                      value={formData.fullName}
+                      onChange={handleChange}
+                      className={inputClass}
+                      required
+                    />
+                  </div>
+
+                  <div>
+                    <label htmlFor="edit-client-email" className={labelClass}>Email Address *</label>
+                    <input
+                      id="edit-client-email"
+                      type="email"
+                      name="email"
+                      value={formData.email}
+                      onChange={handleChange}
+                      className={inputClass}
+                      required
+                    />
+                  </div>
+
+                  <div>
+                    <label htmlFor="edit-client-mobileNumber" className={labelClass}>Mobile Number *</label>
+                    <input
+                      id="edit-client-mobileNumber"
+                      type="tel"
+                      name="mobileNumber"
+                      value={formData.mobileNumber}
+                      onChange={handleChange}
+                      className={inputClass}
+                      required
+                    />
+                  </div>
+
+                  <div>
+                    <label htmlFor="edit-client-alternateNumber" className={labelClass}>Alternate Number</label>
+                    <input
+                      id="edit-client-alternateNumber"
+                      type="tel"
+                      name="alternateNumber"
+                      value={formData.alternateNumber}
+                      onChange={handleChange}
+                      className={inputClass}
+                    />
+                  </div>
+
+                  <div>
+                    <label htmlFor="edit-client-city" className={labelClass}>City</label>
+                    <input
+                      id="edit-client-city"
+                      type="text"
+                      name="city"
+                      value={formData.city}
+                      onChange={handleChange}
+                      placeholder="Enter city"
+                      className={inputClass}
+                    />
+                  </div>
+
+                  <div>
+                    <label htmlFor="edit-client-address" className={labelClass}>Address</label>
+                    <input
+                      id="edit-client-address"
+                      type="text"
+                      name="address"
+                      value={formData.address}
+                      onChange={handleChange}
+                      className={inputClass}
+                    />
+                  </div>
+                </div>
+              </section>
+
+              {/* Travel Information */}
+              <section className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4! shadow-sm sm:p-6!">
+                <div className="mb-4! flex items-center gap-3 border-b border-slate-200 pb-3! sm:mb-5! sm:pb-4!">
+                  <div className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#FFB539]/20 text-[#063d54]">
+                    <Users size={20} aria-hidden="true" />
+                  </div>
+
+                  <div>
+                    <h3 className="text-lg font-semibold tracking-tight text-[#063d54]">
+                      Travel Information
+                    </h3>
+                    <p className="text-sm leading-5 text-slate-600">
+                      Update traveller counts
+                    </p>
+                  </div>
+                </div>
+
+                <div className="grid gap-4 sm:grid-cols-3 sm:gap-5">
+                  {[
+                    ["numberOfAdults", "Adults"],
+                    ["numberOfChildren", "Children"],
+                    ["numberOfInfants", "Infants"],
+                  ].map(([name, label]) => (
+                    <div key={name}>
+                      <label htmlFor={`edit-client-${name}`} className={labelClass}>
+                        {label} *
+                      </label>
+
+                      <input
+                        id={`edit-client-${name}`}
+                        type="number"
+                        name={name}
+                        min="0"
+                        value={formData[name]}
+                        onChange={handleChange}
+                        className={inputClass}
+                        required
+                      />
+                    </div>
+                  ))}
+                </div>
+              </section>
+
+              {/* Assignment Information */}
+              <section className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4! shadow-sm sm:p-6!">
+                <div className="mb-4! flex items-center gap-3 border-b border-slate-200 pb-3! sm:mb-5! sm:pb-4!">
+                  <div className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#E9F6F9] text-[#063d54]">
+                    <MapPin size={20} aria-hidden="true" />
+                  </div>
+
+                  <div>
+                    <h3 className="text-lg font-semibold tracking-tight text-[#063d54]">
+                      Client Assignment
+                    </h3>
+                    <p className="text-sm leading-5 text-slate-600">
+                      View assigned admin and update client status
+                    </p>
+                  </div>
+                </div>
+
+                <div className="grid gap-4 sm:grid-cols-2 sm:gap-5">
+                  <div>
+                    <label htmlFor="edit-client-assignedAgent" className={labelClass}>
+                      Assigned Agent
+                    </label>
+
+                    <input
+                      id="edit-client-assignedAgent"
+                      type="text"
+                      value="Assigned Admin"
+                      readOnly
+                      className={`${inputClass} read-only:bg-slate-50`}
+                    />
+
+                    <p className="mt-2! text-xs leading-5 text-slate-600">
+                      Client remains assigned to the existing admin.
+                    </p>
+                  </div>
+
+                  <div>
+                    <label htmlFor="edit-client-status" className={labelClass}>
+                      Client Status *
+                    </label>
+
+                    <select
+                      id="edit-client-status"
+                      name="status"
+                      value={formData.status}
+                      onChange={handleChange}
+                      className={inputClass}
+                      required
+                    >
+                      <option value="NEW_ENQUIRY">New Enquiry</option>
+                      <option value="INTERESTED">Interested</option>
+                      <option value="QUOTED">Quoted</option>
+                      <option value="CONFIRMED">Confirmed</option>
+                      <option value="CANCELLED">Cancelled</option>
+                    </select>
+                  </div>
+                </div>
+              </section>
+
+              {/* Additional Information */}
+              <section className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4! shadow-sm sm:p-6!">
+                <div className="mb-4! flex items-center gap-3 border-b border-slate-200 pb-3! sm:mb-5! sm:pb-4!">
+                  <div className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#FFB539]/20 text-[#063d54]">
+                    <FileText size={20} aria-hidden="true" />
+                  </div>
+
+                  <div>
+                    <h3 className="text-lg font-semibold tracking-tight text-[#063d54]">
+                      Additional Information
+                    </h3>
+                    <p className="text-sm leading-5 text-slate-600">
+                      Update requirements and private notes
+                    </p>
+                  </div>
+                </div>
+
+                <div className="grid gap-4 sm:grid-cols-2 sm:gap-5">
+                  <div>
+                    <label htmlFor="edit-client-specialRequirements" className={labelClass}>
+                      Special Requirements
+                    </label>
+
+                    <textarea
+                      id="edit-client-specialRequirements"
+                      name="specialRequirements"
+                      value={formData.specialRequirements}
+                      onChange={handleChange}
+                      rows="3"
+                      className={inputClass}
+                    />
+                  </div>
+
+                  <div>
+                    <label htmlFor="edit-client-internalNotes" className={labelClass}>
+                      Internal Notes
+                    </label>
+
+                    <textarea
+                      id="edit-client-internalNotes"
+                      aria-describedby="edit-client-notes-hint"
+                      name="internalNotes"
+                      value={formData.internalNotes}
+                      onChange={handleChange}
+                      rows="3"
+                      placeholder="Private notes for admin and team..."
+                      className={inputClass}
+                    />
+
+                    <p id="edit-client-notes-hint" className="mt-2! text-xs leading-5 text-slate-600">
+                      Internal notes are private and must not appear on
+                      customer itineraries or PDFs.
+                    </p>
+                  </div>
+                </div>
+              </section>
+
+              {/* Form Actions */}
+              <div className="grid gap-3 rounded-2xl border border-slate-200 bg-white p-3! sm:flex sm:justify-end sm:p-4!">
+                <button
+                  type="button"
+                  onClick={() => navigate(`/admin/clients/${id}`)}
+                  disabled={saving}
+                  className="flex min-h-11 items-center justify-center gap-2 rounded-xl border border-slate-300 px-5! py-2.5! text-sm font-semibold text-[#063d54] transition-colors hover:bg-[#E9F6F9] disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  <X size={17} aria-hidden="true" />
+                  Cancel
+                </button>
+
+                <button
+                  type="submit"
+                  disabled={saving}
+                  className="flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#063d54] px-6! py-2.5! text-sm font-semibold text-white transition-colors hover:bg-[#0d546a] disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  <Save size={17} aria-hidden="true" />
+                  {saving ? "Updating..." : "Update Client"}
+                </button>
+              </div>
+            </form>
+          )}
+
+        </main>
+      </div>
+    </div>
+  );
+}
+
+export default EditClient;

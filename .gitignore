@@ -1,0 +1,36 @@
+node_modules/
+dist/
+dist-ssr/
+build/
+coverage/
+*.log
+
+.env
+.env.*
+*.env
+!.env.example
+!.env.template
+
+# Credentials and machine-specific configuration
+*.local
+*.local.*
+*.pem
+*.key
+*.p12
+*.pfx
+credentials.json
+credentials.*.json
+secrets.json
+secrets.*.json
+.npmrc
+.netrc
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Local materials that contain credentials or are outside the application
+/postman/collections/adminlogin/http-localhost-5000-api-users-login.request.yaml
+/postman/environments/
+/postman/globals/
+/webInfo/*.pdf
