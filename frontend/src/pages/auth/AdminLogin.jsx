@@ -1,7 +1,7 @@
 
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import axios from "axios";
+import api from "../../services/api";
 
 import {
   Eye,
@@ -42,10 +42,7 @@ function AdminLogin() {
     setLoading(true);
 
     try {
-      const { data } = await axios.post(
-        "http://localhost:5000/api/users/login",
-        formData
-      );
+      const { data } = await api.post("/users/login", formData);
 
       // Validate API Response
       if (!data.success || !data.token || !data.user) {
