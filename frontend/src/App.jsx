@@ -1,5 +1,5 @@
 
-import { BrowserRouter, Routes, Route, Navigate, Outlet } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate, Outlet, useMatch } from "react-router-dom";
 import WhatsAppWidget from "./components/layout/WhatsAppWidget";
 
 import AdminLogin from "./pages/auth/AdminLogin";
@@ -34,6 +34,10 @@ function AdminItineraryRoutes() {
   return <Navigate to="/admin/login" replace />;
 }
 
+function GlobalWhatsAppWidget() {
+  return useMatch("/share/client") ? null : <WhatsAppWidget />;
+}
+
 function App() {
   return (
     <BrowserRouter>
@@ -49,6 +53,7 @@ function App() {
         <Route path="/admin/clients/add" element={<AddClient />} />
 
         <Route path="/admin/clients/:id" element={<ClientDetails />} />
+        <Route path="/share/client" element={<ClientDetails shared />} />
 
         <Route path="/admin/clients/:id/edit" element={<EditClient />} />
 
@@ -57,6 +62,7 @@ function App() {
           <Route path="/admin/itineraries/create" element={<CreateItinerary />} />
           <Route path="/admin/itineraries/:id/edit" element={<CreateItinerary />} />
           <Route path="/admin/itineraries/:id" element={<ItineraryDetails />} />
+          <Route path="/admin/clients/:clientId/itineraries/:assignmentId/edit" element={<CreateItinerary />} />
         </Route>
 
         <Route path="/admin/hotels" element={<Hotels />} />
@@ -73,7 +79,7 @@ function App() {
         <Route path="/admin/transportations/:id" element={<TransportationDetails />} />
         <Route path="/admin/transportations/:id/edit" element={<EditTransportation />} />
       </Routes>
-      <WhatsAppWidget />
+      <GlobalWhatsAppWidget />
     </BrowserRouter>
   );
 }

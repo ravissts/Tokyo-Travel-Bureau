@@ -10,6 +10,8 @@ const itineraryRoutes = require("./routes/itineraryRoutes");
 const hotelRoutes = require("./routes/hotelRoutes");
 const mealPlanRoutes = require("./routes/mealPlanRoutes");
 const transportationRoutes = require("./routes/transportationRoutes");
+const packageDetailsRoutes = require("./routes/packageDetailsRoutes");
+const { getSharedClient } = require("./controllers/clientShareController");
 
 const app = express();
 
@@ -27,6 +29,8 @@ app.use("/api/itineraries", itineraryRoutes);
 app.use("/api/hotels", hotelRoutes);
 app.use("/api/meal-plans", mealPlanRoutes);
 app.use("/api/transportations", transportationRoutes);
+app.use("/api/package-details", packageDetailsRoutes);
+app.get("/api/client-share", getSharedClient);
 
 const apiHealth = (req, res) => {
   res.status(200).json({
@@ -42,6 +46,11 @@ const frontendEntry = path.join(frontend, "index.html");
 if (existsSync(frontendEntry)) {
   app.use(express.static(frontend, { index: false }));
   app.get(["/", "/admin", "/admin/*path"], (req, res) => res.sendFile(frontendEntry));
+  app.get("/share/client", (req, res) => res.set({
+    "Cache-Control": "private, no-store",
+    "Referrer-Policy": "no-referrer",
+    "X-Robots-Tag": "noindex, nofollow",
+  }).sendFile(frontendEntry));
 } else {
   app.get("/", apiHealth);
 }

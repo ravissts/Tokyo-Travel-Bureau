@@ -2,6 +2,8 @@
 const Client = require("../models/Client");
 const ClientCounter = require("../models/ClientCounter");
 const User = require("../models/User");
+const { isObjectIdOrHexString } = require("mongoose");
+const { assignmentSummaries, withAssignmentTransaction, applyAssignments } = require("./clientItineraryController");
 
 // ======================================
 // CREATE CLIENT
@@ -181,7 +183,7 @@ const getClients = async (req, res) => {
       total,
       currentPage,
       totalPages: Math.ceil(total / perPage),
-      clients,
+      clients: await assignmentSummaries(clients),
       stats: {
         totalClients,
         newEnquiries,
@@ -220,7 +222,7 @@ const getClientById = async (req, res) => {
 
     res.status(200).json({
       success: true,
-      client,
+      client: (await assignmentSummaries([client]))[0],
     });
   } catch (error) {
     console.error("Get Client Error:", error);
@@ -252,19 +254,21 @@ const updateClient = async (req, res) => {
       status,
       specialRequirements,
       internalNotes,
+      itineraryChanges,
     } = req.body;
 
-    // Check client exists
-    const client = await Client.findOne({
-      _id: req.params.id,
-      isDeleted: false,
-    });
-
-    if (!client) {
-      return res.status(404).json({
-        success: false,
-        message: "Client not found",
-      });
+    let add = [];
+    let remove = [];
+    if (itineraryChanges !== undefined) {
+      const changes = itineraryChanges ?? {};
+      if (![changes.add, changes.remove].every((ids) => Array.isArray(ids) && ids.every(isObjectIdOrHexString))) {
+        return res.status(400).json({ success: false, message: "Valid itinerary IDs are required." });
+      }
+      add = [...new Set(changes.add.map((id) => id.toLowerCase()))];
+      remove = [...new Set(changes.remove.map((id) => id.toLowerCase()))];
+      if (add.some((id) => remove.includes(id))) {
+        return res.status(400).json({ success: false, message: "An itinerary cannot be added and removed in the same update." });
+      }
     }
 
     // Validate assigned agent if provided
@@ -296,20 +300,35 @@ const updateClient = async (req, res) => {
       internalNotes,
     };
 
-    Object.keys(updates).forEach((key) => {
-      if (updates[key] !== undefined) {
-        client[key] = updates[key];
+    const filter = { _id: req.params.id, isDeleted: false };
+    const save = async (session) => {
+      const client = await Client.findOne(filter).session(session ?? null);
+      if (!client) throw Object.assign(new Error("Client not found"), { status: 404 });
+      for (const [key, value] of Object.entries(updates)) {
+        if (value !== undefined) client[key] = value;
       }
-    });
+      await client.save(session ? { session } : undefined);
+      if (session) {
+        await applyAssignments(client, add, remove, session);
+        const retired = new Set([...add, ...remove]);
+        client.itineraries = client.itineraries.filter((id) => !retired.has(String(id)));
+      }
+      return client;
+    };
 
-    await client.save();
+    const client = add.length || remove.length ? await withAssignmentTransaction(save) : await save();
 
     res.status(200).json({
       success: true,
       message: "Client updated successfully",
-      client,
+      client: (await assignmentSummaries([client]))[0],
     });
   } catch (error) {
+    if (error.status) return res.status(error.status).json({ success: false, message: error.message });
+    if (error.code === 11000) return res.status(409).json({ success: false, message: "This itinerary is already assigned to the client." });
+    if (error.name === "DocumentNotFoundError" || error.name === "VersionError") {
+      return res.status(409).json({ success: false, message: "This client changed while saving. Reload the client and try again." });
+    }
     console.error("Update Client Error:", error);
 
     res.status(500).json({
@@ -360,10 +379,37 @@ const deleteClient = async (req, res) => {
 // EXPORT CONTROLLERS
 // ======================================
 
+const assignItinerary = async (req, res) => {
+  const { id } = req.params;
+  const { itineraryId } = req.body ?? {};
+  if (!isObjectIdOrHexString(id) || !isObjectIdOrHexString(itineraryId)) {
+    return res.status(400).json({ success: false, message: "A valid client ID and itinerary ID are required." });
+  }
+
+  try {
+    const client = await withAssignmentTransaction(async (session) => {
+      const current = await Client.findOne({ _id: id, isDeleted: false }).select("itineraries").session(session);
+      if (!current) throw Object.assign(new Error("Client not found."), { status: 404 });
+      const sourceId = itineraryId.toLowerCase();
+      await applyAssignments(current, [sourceId], [], session);
+      current.itineraries = current.itineraries.filter((id) => String(id) !== sourceId);
+      return current;
+    });
+    const [summary] = await assignmentSummaries([client]);
+    return res.status(200).json({ success: true, message: "Itinerary assigned.", itineraries: summary.itineraries });
+  } catch (error) {
+    if (error.status) return res.status(error.status).json({ success: false, message: error.message });
+    if (error.code === 11000) return res.status(409).json({ success: false, message: "This itinerary is already assigned to the client." });
+    console.error("Assign Itinerary Error:", error);
+    return res.status(500).json({ success: false, message: "Failed to assign itinerary." });
+  }
+};
+
 module.exports = {
   createClient,
   getClients,
   getClientById,
   updateClient,
   deleteClient,
+  assignItinerary,
 };

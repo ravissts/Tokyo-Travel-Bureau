@@ -9,6 +9,8 @@ import {
   Users,
   MapPin,
   FileText,
+  Map,
+  Trash2,
 } from "lucide-react";
 
 import AdminSidebar from "../../components/layout/AdminSidebar";
@@ -18,6 +20,10 @@ import {
   getClientById,
   updateClient,
 } from "../../services/clientService";
+import { getItineraries } from "../../services/itineraryService";
+
+const itineraryName = (itinerary) => itinerary.itineraryName || itinerary.title || "Untitled itinerary";
+const masterId = (itinerary) => itinerary.masterItineraryId ?? itinerary._id;
 
 function EditClient() {
   const navigate = useNavigate();
@@ -26,6 +32,12 @@ function EditClient() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [originalItineraries, setOriginalItineraries] = useState([]);
+  const [assignedItineraries, setAssignedItineraries] = useState([]);
+  const [itineraryOptions, setItineraryOptions] = useState(null);
+  const [itineraryError, setItineraryError] = useState("");
+  const [itineraryRetry, setItineraryRetry] = useState(0);
+  const [notesEdited, setNotesEdited] = useState(false);
 
   const [formData, setFormData] = useState({
     fullName: "",
@@ -45,12 +57,14 @@ function EditClient() {
 
   // Fetch Existing Client
   useEffect(() => {
+    let active = true;
     const fetchClient = async () => {
       try {
         setLoading(true);
         setError("");
 
         const response = await getClientById(id);
+        if (!active) return;
 
         const client =
           response.client ||
@@ -60,6 +74,11 @@ function EditClient() {
         if (!client) {
           throw new Error("Client details not found.");
         }
+
+        const itineraries = client.itineraries ?? [];
+        setOriginalItineraries(itineraries);
+        setAssignedItineraries(itineraries);
+        setNotesEdited(false);
 
         setFormData({
           fullName: client.fullName || "",
@@ -80,6 +99,7 @@ function EditClient() {
           internalNotes: client.internalNotes || "",
         });
       } catch (err) {
+        if (!active) return;
         console.error("Fetch Client Error:", err);
 
         setError(
@@ -88,18 +108,30 @@ function EditClient() {
           "Failed to load client details."
         );
       } finally {
-        setLoading(false);
+        if (active) setLoading(false);
       }
     };
 
     if (id) {
       fetchClient();
     }
+    return () => { active = false; };
   }, [id]);
+
+  useEffect(() => {
+    let active = true;
+    getItineraries().then(({ data }) => {
+      if (active) setItineraryOptions(data ?? []);
+    }).catch((requestError) => {
+      if (active) setItineraryError(requestError.response?.data?.message || "Unable to load itineraries.");
+    });
+    return () => { active = false; };
+  }, [itineraryRetry]);
 
   // Handle Input Changes
   const handleChange = (e) => {
     const { name, value } = e.target;
+    if (name === "internalNotes") setNotesEdited(true);
 
     setFormData((prev) => ({
       ...prev,
@@ -124,6 +156,13 @@ function EditClient() {
       if (!clientData.assignedAgent) {
         delete clientData.assignedAgent;
       }
+      if (!notesEdited) delete clientData.internalNotes;
+
+      const assigned = new Set(assignedItineraries.map(masterId));
+      const original = new Set(originalItineraries.map(masterId));
+      const add = [...assigned].filter((id) => !original.has(id));
+      const remove = [...original].filter((id) => !assigned.has(id));
+      if (add.length || remove.length) clientData.itineraryChanges = { add, remove };
 
       const response = await updateClient(id, clientData);
 
@@ -391,6 +430,69 @@ function EditClient() {
                       <option value="CANCELLED">Cancelled</option>
                     </select>
                   </div>
+                </div>
+              </section>
+
+              <section aria-labelledby="edit-client-itineraries-title" className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4! shadow-sm sm:p-6!">
+                <div className="mb-4! flex items-center gap-3 border-b border-slate-200 pb-3! sm:mb-5! sm:pb-4!">
+                  <div className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#E9F6F9] text-[#063d54]">
+                    <Map size={20} aria-hidden="true" />
+                  </div>
+                  <h3 id="edit-client-itineraries-title" className="text-lg font-semibold tracking-tight text-[#063d54]">Assigned Itineraries</h3>
+                </div>
+
+                {assignedItineraries.length ? (
+                  <ul className="mb-4! grid gap-2">
+                    {assignedItineraries.map((itinerary) => {
+                      const pending = !originalItineraries.some((item) => masterId(item) === masterId(itinerary));
+                      const assignmentHint = pending ? "Select Update Client to save this assignment." :
+                        itinerary.unavailable ? "The source itinerary is unavailable." : "";
+                      return (
+                        <li key={masterId(itinerary)} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 px-3! py-2!">
+                          <div className="min-w-0">
+                            <span className="wrap-anywhere text-sm text-slate-800">{itineraryName(itinerary)}</span>
+                            {assignmentHint && <p className="text-xs text-slate-600">{assignmentHint}</p>}
+                          </div>
+                          <div className="flex items-center gap-1">
+                            <button type="button" disabled={saving} aria-label={"Remove " + itineraryName(itinerary)}
+                              onClick={() => setAssignedItineraries((current) => current.filter((item) => masterId(item) !== masterId(itinerary)))}
+                              className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg px-2! text-xs font-semibold text-red-700 hover:bg-red-50 disabled:opacity-50">
+                              <Trash2 size={15} aria-hidden="true" /> Remove
+                            </button>
+                          </div>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                ) : <p className="mb-4! text-sm text-slate-600">No itineraries assigned.</p>}
+
+                <div className="min-w-0 sm:max-w-sm">
+                  <label htmlFor="edit-client-add-itinerary" className={labelClass}>Add Itinerary</label>
+                  <select id="edit-client-add-itinerary" className={inputClass} value="" disabled={saving || !itineraryOptions?.length}
+                    onChange={(event) => {
+                      const itinerary = itineraryOptions.find(({ _id }) => _id === event.target.value);
+                      if (itinerary) {
+                        const existing = originalItineraries.find((item) => masterId(item) === itinerary._id);
+                        setAssignedItineraries((current) => current.some((item) => masterId(item) === itinerary._id) ? current : [...current, existing ?? itinerary]);
+                      }
+                    }}>
+                    <option value="">{itineraryOptions ? "Select an itinerary" : itineraryError ? "Itineraries unavailable" : "Loading itineraries..."}</option>
+                    {itineraryOptions?.map((itinerary) => (
+                      <option key={itinerary._id} value={itinerary._id} disabled={assignedItineraries.some((item) => masterId(item) === itinerary._id)}>
+                        {itineraryName(itinerary)}
+                      </option>
+                    ))}
+                  </select>
+                  {itineraryOptions?.length === 0 && <p role="status" className="mt-2! text-xs text-slate-600">No itineraries available.</p>}
+                  {itineraryError && (
+                    <div className="mt-2! flex items-center gap-2 text-xs">
+                      <p role="alert" className="text-red-700">{itineraryError}</p>
+                      <button type="button" className="font-semibold text-[#063d54] underline" onClick={() => {
+                        setItineraryError("");
+                        setItineraryRetry((value) => value + 1);
+                      }}>Try Again</button>
+                    </div>
+                  )}
                 </div>
               </section>
 

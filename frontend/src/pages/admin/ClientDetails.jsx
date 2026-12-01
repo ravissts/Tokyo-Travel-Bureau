@@ -1,6 +1,6 @@
 
 import { useEffect, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
 import {
   ArrowLeft,
   User,
@@ -9,14 +9,13 @@ import {
   MapPin,
   Users,
   CalendarDays,
-  Pencil,
-  Plane,
   FileText,
 } from "lucide-react";
 
 import AdminSidebar from "../../components/layout/AdminSidebar";
 import AdminHeader from "../../components/layout/AdminHeader";
-import { getClientById } from "../../services/clientService";
+import { getClientById, getSharedClient } from "../../services/clientService";
+import ClientAssignedItineraries from "./itinerary/ClientAssignedItineraries";
 
 const contentClass =
   "mx-auto! grid w-full max-w-5xl gap-5 px-4! py-5! sm:gap-6 sm:px-6! sm:py-8! lg:px-8!";
@@ -27,46 +26,40 @@ const backClass =
 const actionClass =
   "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#063d54] px-4! py-2.5! text-sm font-semibold text-white transition-colors hover:bg-[#0d546a] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#063d54]";
 
-function ClientDetails() {
+function ClientDetails({ shared = false }) {
   const navigate = useNavigate();
   const { id } = useParams();
+  const { hash } = useLocation();
+  const key = shared ? hash.slice(1) : id;
 
-  const [client, setClient] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const [result, setResult] = useState(null);
+  const [retry, setRetry] = useState(0);
 
   useEffect(() => {
-    fetchClientDetails();
-  }, [id]);
-
-  const fetchClientDetails = async () => {
-    try {
-      setLoading(true);
-      setError("");
-
-      const response = await getClientById(id);
-
-      const clientData =
-        response.client ||
-        response.data?.client ||
-        response.data;
-
+    const controller = new AbortController();
+    const request = shared
+      ? key ? getSharedClient(key, controller.signal) : Promise.reject(new Error("This share link is invalid or expired."))
+      : getClientById(key);
+    request.then((response) => {
+      const clientData = response.client || response.data?.client || response.data;
       if (!clientData) {
         throw new Error("Client details not found.");
       }
+      if (!controller.signal.aborted) setResult({ key, client: clientData, itineraries: response.itineraries });
+    }).catch((err) => {
+      if (!controller.signal.aborted) {
+        setResult({ key, error: err.response?.data?.message || err.message || "Failed to load client details." });
+      }
+    });
+    return () => controller.abort();
+  }, [key, shared, retry]);
 
-      setClient(clientData);
-    } catch (err) {
-      console.error("Client details error:", err);
-
-      setError(
-        err.response?.data?.message ||
-          err.message ||
-          "Failed to load client details."
-      );
-    } finally {
-      setLoading(false);
-    }
+  const current = result?.key === key ? result : null;
+  const client = current?.client;
+  const error = current?.error;
+  const fetchClientDetails = () => {
+    setResult(null);
+    setRetry((value) => value + 1);
   };
 
   const statusLabels = {
@@ -112,13 +105,13 @@ function ClientDetails() {
   };
 
   // Loading
-  if (loading) {
+  if (!current) {
     return (
       <div className="min-h-dvh bg-[#f3f7f9] lg:flex">
-        <AdminSidebar dashboard />
+        {!shared && <AdminSidebar dashboard />}
 
         <div className="min-w-0 flex-1">
-          <AdminHeader dashboard />
+          {!shared && <AdminHeader dashboard />}
 
           <main className={contentClass}>
             <p role="status" className={`${cardClass} py-10! text-center text-sm text-slate-600`}>
@@ -134,19 +127,19 @@ function ClientDetails() {
   if (error || !client) {
     return (
       <div className="min-h-dvh bg-[#f3f7f9] lg:flex">
-        <AdminSidebar dashboard />
+        {!shared && <AdminSidebar dashboard />}
 
         <div className="min-w-0 flex-1">
-          <AdminHeader dashboard />
+          {!shared && <AdminHeader dashboard />}
 
           <main className={contentClass}>
-            <button
+            {!shared && <button
               onClick={() => navigate("/admin/clients")}
               className={backClass}
             >
               <ArrowLeft size={17} aria-hidden="true" />
               Back to Clients
-            </button>
+            </button>}
 
             <div className="rounded-2xl border border-red-200 bg-white px-4! py-8! text-center shadow-sm">
               <p role="alert" className="wrap-anywhere text-sm font-medium text-red-700">
@@ -170,21 +163,21 @@ function ClientDetails() {
 
   return (
     <div className="min-h-dvh bg-[#f3f7f9] lg:flex">
-      <AdminSidebar dashboard />
+      {!shared && <AdminSidebar dashboard />}
 
       <div className="min-w-0 flex-1">
-        <AdminHeader dashboard />
+        {!shared && <AdminHeader dashboard />}
 
         <main className={contentClass}>
           {/* Header */}
           <div className="grid min-w-0 justify-items-start gap-3">
-            <button
+            {!shared && <button
               onClick={() => navigate("/admin/clients")}
               className={backClass}
             >
               <ArrowLeft size={17} aria-hidden="true" />
               Back to Clients
-            </button>
+            </button>}
 
             <div className="grid w-full min-w-0 gap-4 rounded-2xl border border-slate-200 bg-white p-4! shadow-sm sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:p-6!">
               <div>
@@ -210,15 +203,6 @@ function ClientDetails() {
                   {statusLabels[status] || status}
                 </span>
 
-                <button
-                  onClick={() =>
-                    navigate(`/admin/clients/${id}/edit`)
-                  }
-                  className={actionClass}
-                >
-                  <Pencil size={16} aria-hidden="true" />
-                  Edit Client
-                </button>
               </div>
             </div>
           </div>
@@ -320,44 +304,8 @@ function ClientDetails() {
             </p>
           </section>
 
-          {/* Previous Itineraries */}
-          <section className={cardClass}>
-            <div className="mb-4! flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center">
-              <div>
-                <h3 className="text-lg font-semibold tracking-tight text-[#063d54]">
-                  Previous Itineraries
-                </h3>
-
-                <p className="mt-1! text-sm leading-5 text-slate-600">
-                  All travel plans associated with this client
-                </p>
-              </div>
-
-              <button
-                onClick={() =>
-                  navigate(`/admin/itineraries/create?clientId=${id}`)
-                }
-                className={actionClass}
-              >
-                <Plane size={16} aria-hidden="true" />
-                Create Itinerary
-              </button>
-            </div>
-
-            <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50 px-4! py-7! text-center sm:py-9!">
-              <div className="mx-auto! mb-3! grid size-12 place-items-center rounded-full bg-[#E9F6F9] text-[#063d54]">
-                <FileText size={25} aria-hidden="true" />
-              </div>
-
-              <h4 className="font-semibold text-slate-800">
-                No itineraries found
-              </h4>
-
-              <p className="mt-1! text-sm leading-6 text-slate-600">
-                Itineraries created for this client will appear here.
-              </p>
-            </div>
-          </section>
+          {(shared || client._id === id) && <ClientAssignedItineraries key={client._id} clientId={client._id}
+            client={client} providedItineraries={shared ? current.itineraries ?? [] : undefined} />}
         </main>
       </div>
     </div>

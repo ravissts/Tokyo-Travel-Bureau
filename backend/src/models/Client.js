@@ -46,6 +46,11 @@ const clientSchema = new mongoose.Schema(
       trim: true,
     },
 
+    itineraries: [{
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Itinerary",
+    }],
+
     numberOfAdults: {
       type: Number,
       required: true,

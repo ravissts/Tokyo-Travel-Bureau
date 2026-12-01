@@ -3,7 +3,7 @@ import { Plus } from "lucide-react";
 import ItineraryDayCard from "./ItineraryDayCard";
 import { buttonClass } from "./ItineraryFields";
 
-export default function ItineraryDayBuilder({ days, onChange, onAdd, onRemove, remainingFiles, focusedDay }) {
+export default function ItineraryDayBuilder({ days, onChange, onAdd, onRemove, remainingFiles, focusedDay, showDate, readOnlyDate }) {
   const section = useRef(null);
   useEffect(() => {
     if (!focusedDay) return;
@@ -18,11 +18,12 @@ export default function ItineraryDayBuilder({ days, onChange, onAdd, onRemove, r
       {days.map((day, index) => (
         <ItineraryDayCard key={day.key} day={day} number={index + 1}
           update={(name, value) => onChange(day.key, name, value)}
-          remove={() => onRemove(day.key)} remainingFiles={remainingFiles} />
+          remove={onRemove ? () => onRemove(day.key) : undefined} remainingFiles={remainingFiles}
+          showDate={showDate} readOnlyDate={readOnlyDate} />
       ))}
-      <button type="button" onClick={onAdd} className={buttonClass + " justify-self-start"}>
+      {onAdd && <button type="button" onClick={onAdd} className={buttonClass + " justify-self-start"}>
         <Plus size={17} aria-hidden="true" /> Add Day
-      </button>
+      </button>}
     </section>
   );
 }

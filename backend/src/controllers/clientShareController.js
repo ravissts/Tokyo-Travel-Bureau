@@ -1,0 +1,64 @@
+const { createHmac, randomBytes } = require("node:crypto");
+const jwt = require("jsonwebtoken");
+const { isObjectIdOrHexString } = require("mongoose");
+const Client = require("../models/Client");
+const ClientAssignedItinerary = require("../models/ClientAssignedItinerary");
+
+const audience = "tokio-travel-client-share";
+const signingKey = () => createHmac("sha256", process.env.JWT_SECRET).update(audience).digest();
+const profileFields = "clientId fullName email mobileNumber alternateNumber city address numberOfAdults numberOfChildren numberOfInfants assignedAgent status specialRequirements createdAt";
+
+const loadClientReport = async (clientId) => {
+  const client = await Client.findOne({ _id: clientId, isDeleted: false })
+    .select(profileFields).populate("assignedAgent", "name -_id").lean();
+  if (!client) return null;
+  const itineraries = await ClientAssignedItinerary.find({ clientId })
+    .select("-clientId -masterItineraryId -revision -__v").sort({ _id: 1 }).lean();
+  return { client, itineraries };
+};
+
+const protectResponse = (res) => res.set({
+  "Cache-Control": "private, no-store",
+  "Referrer-Policy": "no-referrer",
+  "X-Robots-Tag": "noindex, nofollow",
+});
+const notFound = (res) => res.status(404).json({ success: false, message: "Client not found." });
+
+const getClientReport = async (req, res) => {
+  protectResponse(res);
+  if (!isObjectIdOrHexString(req.params.id)) return notFound(res);
+  const data = await loadClientReport(req.params.id);
+  if (!data) return notFound(res);
+  return res.json({ success: true, data });
+};
+
+const createClientShare = async (req, res) => {
+  protectResponse(res);
+  const clientId = req.params.id;
+  if (!isObjectIdOrHexString(clientId) || !await Client.exists({ _id: clientId, isDeleted: false })) return notFound(res);
+  const token = jwt.sign({ clientId }, signingKey(), {
+    algorithm: "HS256", audience, expiresIn: "7d", jwtid: randomBytes(24).toString("base64url"),
+  });
+  return res.status(201).json({ success: true, token });
+};
+
+const getSharedClient = async (req, res) => {
+  protectResponse(res);
+  let clientId;
+  try {
+    const token = req.get("X-Client-Share-Token");
+    if (token && token.length <= 1024) {
+      ({ clientId } = jwt.verify(token, signingKey(), { algorithms: ["HS256"], audience }));
+    }
+  } catch {
+    // Invalid and expired tokens use the same response.
+  }
+  if (!isObjectIdOrHexString(clientId)) {
+    return res.status(404).json({ success: false, message: "This share link is invalid or expired." });
+  }
+  const data = await loadClientReport(clientId);
+  if (!data) return notFound(res);
+  return res.json({ success: true, data });
+};
+
+module.exports = { getClientReport, createClientShare, getSharedClient };

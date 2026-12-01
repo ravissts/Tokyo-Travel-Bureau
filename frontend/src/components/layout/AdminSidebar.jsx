@@ -25,6 +25,11 @@ const menuItems = [
     path: "/admin/dashboard",
     icon: LayoutDashboard,
   },
+   {
+    name: "Clients",
+    path: "/admin/clients",
+    icon: Users,
+  },
   {
     name: "Itineraries",
     path: "/admin/itineraries",
@@ -50,11 +55,7 @@ const menuItems = [
     path: "/admin/meal-plans",
     icon: Utensils,
   },
-  {
-    name: "Clients",
-    path: "/admin/clients",
-    icon: Users,
-  },
+ 
   {
     name: "Enquiries",
     path: "/admin/enquiries",

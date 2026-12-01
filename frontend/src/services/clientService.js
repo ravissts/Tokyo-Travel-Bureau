@@ -21,9 +21,37 @@ export const getClientById = async (id) => {
   return data;
 };
 
+export const getClientReport = async (id) =>
+  (await api.get(`/clients/${encodeURIComponent(id)}/report`)).data.data;
+
+export const createClientShare = async (id) =>
+  (await api.post(`/clients/${encodeURIComponent(id)}/share`)).data.token;
+
+export const getSharedClient = async (token, signal) =>
+  (await api.get("/client-share", { headers: { "X-Client-Share-Token": token }, signal })).data.data;
+
 // Update Client
 export const updateClient = async (id, clientData) => {
   const { data } = await api.patch(`/clients/${id}`, clientData);
+  return data;
+};
+
+export const assignClientItinerary = async (id, itineraryId) => {
+  const { data } = await api.post(`/clients/${encodeURIComponent(id)}/itineraries`, { itineraryId });
+  return data;
+};
+
+const assignedItineraryPath = (clientId, assignmentId) =>
+  `/clients/${encodeURIComponent(clientId)}/itineraries/${encodeURIComponent(assignmentId)}`;
+
+export const getClientItinerary = async (clientId, assignmentId, params) => {
+  const { data } = await api.get(assignedItineraryPath(clientId, assignmentId), { params });
+  return data;
+};
+
+export const updateClientItinerary = async (clientId, assignmentId, body) => {
+  const config = body instanceof FormData ? { headers: { "Content-Type": "multipart/form-data" } } : undefined;
+  const { data } = await api.patch(assignedItineraryPath(clientId, assignmentId), body, config);
   return data;
 };
 

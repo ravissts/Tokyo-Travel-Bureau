@@ -9,13 +9,13 @@ import { buttonClass, cardClass, isImageUrl, primaryClass, RichDescription } fro
 import { dayTypes, mealTypes } from "./itinerary/ItineraryDayCard";
 
 const dateFormatter = new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeZone: "UTC" });
-const formatDate = (date) => date ? dateFormatter.format(new Date(date)) : "";
+const formatDate = (date) => date && Number.isFinite(Date.parse(date)) ? dateFormatter.format(new Date(date)) : "";
 const text = (value) => value == null || value === "" ? "—" : value;
 const locationName = (location) => [location?.name, location?.address, location?.city, location?.country].filter(Boolean).join(", ");
 const formattedType = (type) => type?.toLowerCase().split("_").map((word) => word[0]?.toUpperCase() + word.slice(1)).join(" ");
 const mapLink = (url) => isImageUrl(url) ? <a className="text-[#073F52] underline" href={url} target="_blank" rel="noreferrer">Open map</a> : "";
 
-function Values({ entries }) {
+export function Values({ entries }) {
   return (
     <dl className="grid gap-3 sm:grid-cols-2">
       {entries.filter(([, value]) => value !== undefined && value !== null && value !== "").map(([label, value]) => (
@@ -28,7 +28,7 @@ function Values({ entries }) {
   );
 }
 
-function Images({ items, label }) {
+export function Images({ items, label }) {
   const images = items.filter((item) => isImageUrl(item?.url));
   if (!images.length) return null;
   return (
@@ -58,7 +58,7 @@ function EntryGroup({ title, items, children }) {
   );
 }
 
-function DayDetails({ day, legacy, selected }) {
+export function DayDetails({ day, legacy, selected }) {
   const detail = useRef(null);
   useEffect(() => {
     if (!selected || !detail.current) return;
@@ -78,7 +78,8 @@ function DayDetails({ day, legacy, selected }) {
       <div className="mt-4! grid gap-5">
         <RichDescription label="Day Description" value={day.description} />
         <Values entries={[["Transfer Type", day.transferType], ["Meal", day.meal],
-          ["Remarks", day.remarks ?? day.notes], ["Destination City", day.destinationCity], ["Special Instructions", day.specialInstructions]]} />
+          ["Destination", day.destination], ["Destination City", day.destinationCity], ["Special Instructions", day.specialInstructions]]} />
+        <RichDescription label="Remarks" value={day.remarks ?? day.notes} />
         <EntryGroup title="Activities and Sightseeing" items={activities}>
           {(activity) => (
             <>
