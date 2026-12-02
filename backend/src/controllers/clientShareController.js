@@ -12,8 +12,12 @@ const loadClientReport = async (clientId) => {
   const client = await Client.findOne({ _id: clientId, isDeleted: false })
     .select(profileFields).populate("assignedAgent", "name -_id").lean();
   if (!client) return null;
-  const itineraries = await ClientAssignedItinerary.find({ clientId })
-    .select("-clientId -masterItineraryId -revision -__v").sort({ _id: 1 }).lean();
+ const itineraries = await ClientAssignedItinerary.find({ clientId })
+  .select("-clientId -masterItineraryId -revision -__v")
+  .populate("hotelNights.hotelId")
+  .populate("hotelNights.rooming.mealPlanId")
+  .sort({ _id: 1 })
+  .lean();
   return { client, itineraries };
 };
 
@@ -29,6 +33,29 @@ const getClientReport = async (req, res) => {
   if (!isObjectIdOrHexString(req.params.id)) return notFound(res);
   const data = await loadClientReport(req.params.id);
   if (!data) return notFound(res);
+  return res.json({ success: true, data });
+};
+
+
+
+const getPublicClientReport = async (req, res) => {
+  protectResponse(res);
+
+  const clientCode = req.params.clientCode?.trim().toUpperCase();
+
+  if (!clientCode) return notFound(res);
+
+  const client = await Client.findOne({
+    clientId: clientCode,
+    isDeleted: false,
+  }).select("_id").lean();
+
+  if (!client) return notFound(res);
+
+  const data = await loadClientReport(client._id);
+
+  if (!data) return notFound(res);
+
   return res.json({ success: true, data });
 };
 
@@ -61,4 +88,9 @@ const getSharedClient = async (req, res) => {
   return res.json({ success: true, data });
 };
 
-module.exports = { getClientReport, createClientShare, getSharedClient };
+module.exports = {
+  getClientReport,
+  createClientShare,
+  getSharedClient,
+  getPublicClientReport,
+};

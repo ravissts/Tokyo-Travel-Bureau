@@ -1,1 +1,117 @@
 @import "tailwindcss";
+
+@theme {
+  --color-travel-navy: #063d54;
+  --color-travel-mist: #e9f6f9;
+  --shadow-travel-card: 0 1px 2px rgb(6 61 84 / 4%), 0 8px 24px -12px rgb(6 61 84 / 18%);
+}
+
+@utility travel-shell {
+  @apply mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8;
+}
+
+@utility travel-card {
+  @apply min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-travel-card sm:p-6 lg:p-7;
+}
+
+@utility travel-photo {
+  @apply h-56 w-full min-w-0 rounded-xl bg-travel-mist sm:h-72 lg:h-80;
+}
+
+@utility travel-section-heading {
+  @apply text-center text-travel-navy;
+  text-wrap: balance;
+}
+
+@utility travel-rich-text {
+  overflow-wrap: anywhere;
+
+  & img {
+    max-width: 100%;
+    height: auto;
+  }
+
+  & pre, & table {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+  }
+}
+
+@utility type-heading {
+  font-family: var(--font-serif);
+  font-size: clamp(1.5rem, 1.2rem + 1vw, 1.875rem);
+  line-height: 1.25;
+  font-weight: 600;
+}
+
+@utility type-copy {
+  font-size: 1rem;
+  line-height: 1.625;
+}
+
+@utility type-label {
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+@media print {
+  @page {
+    size: A4;
+    margin: 12mm;
+  }
+
+  html,
+  body {
+    width: 100%;
+    background: white !important;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  .print\:hidden {
+    display: none !important;
+  }
+
+  main {
+    max-width: 100% !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    gap: 20px !important;
+  }
+
+  section {
+    margin-bottom: 20px !important;
+    break-inside: auto !important;
+    page-break-inside: auto !important;
+  }
+
+  article {
+    break-inside: auto !important;
+    page-break-inside: auto !important;
+    margin-bottom: 15px !important;
+    box-shadow: none !important;
+  }
+
+  .travel-card {
+    box-shadow: none;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+
+  img {
+    max-width: 100% !important;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  button {
+    display: none !important;
+  }
+}
