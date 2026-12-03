@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import formatRichText from "../utils/formatRichText";
 
 import heroPhotoOne from "../assets/images/1.jfif?url";
@@ -21,6 +21,14 @@ const tripDateFormatter = new Intl.DateTimeFormat("en-IN", {
 });
 
 const heroImageUrls = [heroPhotoOne, heroPhotoTwo, heroPhotoThree];
+
+function loadPrintImages() {
+  const images = Array.from(document.querySelectorAll("main img")).filter(
+    (image) => !image.closest(".print\\:hidden")
+  );
+  for (const image of images) image.loading = "eager";
+  return images;
+}
 
 function JourneyHero({ client, destination, tripDates }) {
   const [failedUrls, setFailedUrls] = useState(() => new Set());
@@ -136,6 +144,27 @@ function ItineraryPage() {
   const [clientData, setClientData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const preparingPrint = useRef(false);
+
+  useEffect(() => {
+    window.addEventListener("beforeprint", loadPrintImages);
+    return () => window.removeEventListener("beforeprint", loadPrintImages);
+  }, []);
+
+  const handleDownloadPDF = async () => {
+    if (preparingPrint.current) return;
+    preparingPrint.current = true;
+
+    try {
+      await Promise.allSettled([
+        document.fonts.ready,
+        ...loadPrintImages().map((image) => image.decode()),
+      ]);
+      window.print();
+    } finally {
+      preparingPrint.current = false;
+    }
+  };
 
   const clientCode = decodeURIComponent(
     window.location.pathname.split("/").filter(Boolean).at(-1) || ""
@@ -164,7 +193,7 @@ function ItineraryPage() {
     loadItinerary();
   }, [clientCode]);
 
-  const itineraries = clientData?.itineraries || [];
+  const itineraries = useMemo(() => clientData?.itineraries || [], [clientData]);
 
   const getPackageDetails = (item) => ({
     ...(item.customPackageDetails || {}),
@@ -276,7 +305,7 @@ function ItineraryPage() {
     <div className="min-h-screen bg-slate-50 text-slate-700 antialiased">
       <Navbar
         sections={sections}
-        onDownloadPDF={() => window.print()}
+        onDownloadPDF={handleDownloadPDF}
       />
 
       {client && (
@@ -335,7 +364,7 @@ function ItineraryPage() {
 
                   {/* Day Navigation */}
                   {item.days?.length > 0 && (
-                    <div className="travel-shell py-4 text-center sm:py-5">
+                    <div className="travel-shell py-4 text-center sm:py-5 print:py-2">
                       <h3 id={`${itineraryId}-days`} className="type-heading text-travel-section text-[#063d54]">
                         Itinerary
                       </h3>

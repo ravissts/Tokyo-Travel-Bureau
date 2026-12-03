@@ -30,7 +30,7 @@ function ArrivalDeparture({ flights = [] }) {
         return (
           <article
             key={flight._id || index}
-            className="grid grid-cols-2 items-start gap-3 rounded-2xl border border-white/70 bg-white/85 p-3 shadow-travel-card sm:p-4 lg:grid-cols-[auto_minmax(0,1fr)_minmax(0,1.65fr)_minmax(0,1fr)] lg:items-center lg:gap-5 print:border-slate-200 print:bg-white"
+            className="print-keep-card grid grid-cols-2 items-start gap-3 rounded-2xl border border-white/70 bg-white/85 p-3 shadow-travel-card sm:p-4 lg:grid-cols-[auto_minmax(0,1fr)_minmax(0,1.65fr)_minmax(0,1fr)] lg:items-center lg:gap-5 print:border-slate-200 print:bg-white"
           >
             <span aria-hidden="true" className="hidden size-13 place-items-center rounded-full bg-travel-navy text-white lg:grid">
               <Plane size={25} />

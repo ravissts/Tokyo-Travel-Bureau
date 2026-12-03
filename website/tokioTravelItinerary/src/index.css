@@ -1,5 +1,22 @@
 @import "tailwindcss";
 
+p,
+.travel-rich-text {
+  color: #000;
+}
+
+.travel-rich-text :where(*):not(:where(svg, svg *)) {
+  color: inherit !important;
+}
+
+[aria-labelledby="journey-heading"] p,
+footer p {
+  border-radius: 0.5rem;
+  background-color: white;
+  padding: 0.25rem 0.75rem;
+  text-shadow: none;
+}
+
 svg.lucide:not(footer svg) {
   color: var(--color-amber-600);
 }
@@ -202,63 +219,120 @@ footer .travel-icon-mask {
   line-height: 1.5;
 }
 
-@media print {
-  @page {
-    size: A4;
-    margin: 12mm;
-  }
+@page {
+  size: A4 portrait;
+  margin: 12mm;
+}
 
+@media print {
   html,
   body {
-    width: 100%;
-    background: white !important;
+    background: white;
     print-color-adjust: exact;
-    -webkit-print-color-adjust: exact;
   }
 
-  .print\:hidden {
+  .print\:hidden,
+  main nav,
+  button {
     display: none !important;
   }
 
-  main {
-    max-width: 100% !important;
-    padding: 0 !important;
-    margin: 0 !important;
-    gap: 20px !important;
+  #root > div,
+  main,
+  .travel-shell {
+    min-height: 0;
+    max-width: 100%;
+    padding-inline: 0;
   }
 
-  section {
-    margin-bottom: 20px !important;
-    break-inside: auto !important;
-    page-break-inside: auto !important;
+  #root > div {
+    background: white;
   }
 
-  article {
-    break-inside: auto !important;
-    page-break-inside: auto !important;
-    margin-bottom: 15px !important;
-    box-shadow: none !important;
+  [aria-labelledby="journey-heading"] {
+    overflow: visible;
+    break-inside: avoid;
   }
 
-  .travel-card {
+  [aria-labelledby="journey-heading"] .travel-shell,
+  #itinerary > article > header {
+    padding: 4mm;
+  }
+
+  #itinerary > article + article {
+    break-before: page;
+    margin-block-start: 0;
+  }
+
+  .travel-card,
+  .print-keep-card {
+    break-inside: avoid;
     box-shadow: none;
+  }
+
+  .package-card {
+    min-height: 0;
+    overflow: visible;
   }
 
   h1,
   h2,
   h3,
-  h4 {
+  h4,
+  h5,
+  h6 {
     break-after: avoid;
-    page-break-after: avoid;
   }
 
-  img {
+  main {
+    overflow-wrap: anywhere;
+    orphans: 2;
+    widows: 2;
+  }
+
+  main img {
     max-width: 100% !important;
+    max-height: 245mm !important;
+    height: auto !important;
+    object-fit: contain !important;
     break-inside: avoid;
-    page-break-inside: avoid;
   }
 
-  button {
-    display: none !important;
+  .travel-photo {
+    height: auto;
+    margin-block-start: 3mm;
+    overflow: visible;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .travel-photo img {
+    position: static;
+    display: inline-block;
+    width: 48%;
+    max-height: 45mm !important;
+    margin: 0 2% 2mm 0;
+    vertical-align: top;
+    opacity: 1;
+    transition: none;
+  }
+
+  .travel-rich-text :where(div, p, pre, table, figure) {
+    max-width: 100% !important;
+    overflow: visible !important;
+  }
+
+  .travel-rich-text pre {
+    white-space: pre-wrap;
+  }
+
+  .travel-rich-text table {
+    display: table;
+    width: 100% !important;
+    table-layout: fixed;
+  }
+
+  .travel-rich-text tr {
+    break-inside: avoid;
   }
 }

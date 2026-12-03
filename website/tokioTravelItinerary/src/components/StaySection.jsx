@@ -23,8 +23,8 @@ function StayDetailRow({ details, inline = false }) {
         <div
           key={label}
           className={inline
-            ? "flex min-w-0 items-baseline gap-0.5 sm:gap-1.5"
-            : "grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-1 sm:gap-x-1.5"}
+            ? "flex min-w-0 items-start gap-0.5 sm:gap-1.5"
+            : "grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-start gap-x-1 sm:gap-x-1.5"}
         >
           <dt className="inline-flex shrink-0 items-center gap-1 font-medium text-slate-600">
             <Icon size={14} aria-hidden="true" className={`shrink-0 text-travel-navy ${inline ? "hidden sm:block" : ""}`} />
@@ -97,7 +97,7 @@ function StaySection({ hotelNights = [] }) {
                 )}
 
                 {hasValue(hotel?.googleMapsUrl) && (
-                  <div className="mt-2">
+                  <div className="mt-2 print:hidden">
                     <a
                       href={hotel.googleMapsUrl}
                       target="_blank"

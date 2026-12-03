@@ -1,4 +1,4 @@
-import { ArrowUpRight, Mail, MapPin } from "lucide-react";
+import { Mail, MapPin } from "lucide-react";
 import logo from "../assets/images/tokyo-travel-bureau-logo.png";
 import phoneIcon from "../assets/images/phone.svg";
 
@@ -21,20 +21,6 @@ export default function SiteFooter() {
           <p className="mt-2 max-w-xs type-copy">
             Speak to a Japan specialist to start planning your tailor-made tour.
           </p>
-          <a href="tel:+919818610809" className={`${linkStyles} mt-2 inline-block text-travel-card-title font-semibold tabular-nums`}>
-            9818610809
-          </a>
-          <div className="mt-2.5">
-            <a
-              href="https://tokyotravelbureau.com/contact.php#cont"
-              target="_blank"
-              rel="noopener noreferrer"
-              className={`${focusStyles} inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/60 px-4 py-2.5 type-label font-semibold transition-colors hover:bg-white/15 motion-reduce:transition-none`}
-            >
-              MAKE AN ENQUIRY
-              <ArrowUpRight size={16} aria-hidden="true" />
-            </a>
-          </div>
         </div>
 
         <div className="min-w-0">

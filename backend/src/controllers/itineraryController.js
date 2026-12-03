@@ -1,154 +1,353 @@
-const { isObjectIdOrHexString } = require("mongoose");
+
 const Itinerary = require("../models/Itinerary");
-const { buildItinerary, uploadImages, cleanupUploads, packageFields, packageContent } = require("../utils/itineraryContent");
+const ItineraryCounter = require("../models/ItineraryCounter");
 
-const active = { isDeleted: { $ne: true } };
-const isLegacy = (itinerary) => Boolean(itinerary.itineraryId || itinerary.title);
-
-// The old unique index allows only one record without an itineraryId.
-let indexReady;
-const prepareCollection = async () => {
-  await Itinerary.init();
-  let indexes;
+// CREATE ITINERARY
+const createItinerary = async (req, res) => {
   try {
-    indexes = await Itinerary.collection.indexes();
-  } catch (error) {
-    if (error.code === 26) return; // The first insert will create the collection.
-    throw error;
-  }
+    const {
+      title,
+      client,
+      assignedAgent,
+      tourType,
+      destinations,
+      startDate,
+      endDate,
+      travelers,
+      overview,
+      highlights,
+      coverImage,
+      gallery,
+    } = req.body;
 
-  const obsolete = indexes.find(({ key, unique, sparse, partialFilterExpression }) =>
-    key.itineraryId === 1 && Object.keys(key).length === 1 && unique && !sparse && !partialFilterExpression
-  );
-  if (!obsolete) return;
-
-  await Itinerary.collection.createIndex({ itineraryId: 1 }, {
-    name: "unique_legacy_itinerary_id",
-    unique: true,
-    partialFilterExpression: { itineraryId: { $type: "string" } },
-  });
-  try {
-    await Itinerary.collection.dropIndex(obsolete.name);
-  } catch (error) {
-    if (error.code !== 27) throw error;
-  }
-};
-
-const failure = (res, status, message) => res.status(status).json({ success: false, message });
-
-const saveItinerary = async (req, res, previous) => {
-  const uploaded = [];
-  const creating = !previous;
-  const body = req.body ?? {};
-  try {
-    if (!creating && body.__v !== undefined && body.__v !== previous.__v) {
-      return failure(res, 409, "This itinerary changed. Reload it before saving again.");
-    }
-
-    const { content, originals } = buildItinerary(body, previous);
-    const itinerary = new Itinerary(content);
-    await itinerary.validate();
-    if (creating) {
-      indexReady ??= prepareCollection().catch((error) => {
-        indexReady = undefined;
-        throw error;
+    // Validate required fields
+    if (
+      !title ||
+      !client ||
+      !assignedAgent ||
+      !tourType ||
+      !startDate ||
+      !endDate
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Please provide all required fields",
       });
-      await indexReady;
     }
-    await uploadImages(req.files ?? [], itinerary, uploaded);
 
-    let data;
-    if (creating) {
-      data = await itinerary.save();
-    } else {
-      const { _id, ...fields } = itinerary.toObject();
-      for (const field of packageFields) {
-        if (!Object.hasOwn(body, field)) delete fields[field];
-      }
-      fields.days = fields.days.map((day, index) => {
-        const { date, ...original } = originals[index];
-        return { ...original, ...day };
+    // Validate travel dates
+    const start = new Date(startDate);
+    const end = new Date(endDate);
+
+    if (
+      isNaN(start.getTime()) ||
+      isNaN(end.getTime()) ||
+      end < start
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Please provide valid travel dates",
       });
-      data = await Itinerary.collection.findOneAndUpdate(
-        { _id: previous._id, ...active, __v: previous.__v ?? { $exists: false } },
-        { $set: fields, $inc: { __v: 1 } },
-        { returnDocument: "after", projection: { assignedAgent: 0 } }
-      );
-      if (!data) throw Object.assign(new Error("This itinerary changed. Reload it before saving again."), { status: 409 });
     }
 
-    return res.status(creating ? 201 : 200).json({ success: true, data: creating ? data : { ...data, ...packageContent(data) } });
-  } catch (error) {
-    await cleanupUploads(uploaded);
-    if (error instanceof SyntaxError || ["ValidationError", "CastError"].includes(error.name)) {
-      return failure(res, 400, error.message);
+    // Calculate total days and nights
+    const startUTC = Date.UTC(
+      start.getUTCFullYear(),
+      start.getUTCMonth(),
+      start.getUTCDate()
+    );
+
+    const endUTC = Date.UTC(
+      end.getUTCFullYear(),
+      end.getUTCMonth(),
+      end.getUTCDate()
+    );
+
+    const totalNights = Math.round(
+      (endUTC - startUTC) / (1000 * 60 * 60 * 24)
+    );
+
+    const totalDays = totalNights + 1;
+
+    // Validate travelers
+    const adults = Number(travelers?.adults || 0);
+    const children = Number(travelers?.children || 0);
+    const infants = Number(travelers?.infants || 0);
+
+    if (
+      adults < 0 ||
+      children < 0 ||
+      infants < 0 ||
+      !Number.isInteger(adults) ||
+      !Number.isInteger(children) ||
+      !Number.isInteger(infants)
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Traveler counts must be non-negative whole numbers",
+      });
     }
-    if (error.status) return failure(res, error.status, error.message);
-    console.error("Save Itinerary Error:", error);
-    return failure(res, 500, "Failed to save itinerary");
+
+    // Generate unique itinerary ID
+    const itineraryId =
+      await ItineraryCounter.generateItineraryId();
+
+    // Generate itinerary days automatically
+    const days = [];
+
+    for (let i = 0; i < totalDays; i++) {
+      const date = new Date(start);
+
+      date.setUTCDate(date.getUTCDate() + i);
+
+      days.push({
+        dayNumber: i + 1,
+        date,
+        dayTitle: `Day ${i + 1}`,
+        dayType: "REGULAR",
+        activities: [],
+      });
+    }
+
+    // Create itinerary
+    const itinerary = await Itinerary.create({
+      itineraryId,
+      title,
+      client,
+      assignedAgent,
+      tourType,
+      destinations,
+      startDate,
+      endDate,
+      totalDays,
+      totalNights,
+
+      travelers: {
+        adults,
+        children,
+        infants,
+        totalTravelers: adults + children + infants,
+      },
+
+      overview,
+      highlights,
+      coverImage,
+      gallery,
+      days,
+
+      status: "DRAFT",
+      createdBy: req.user?._id || req.user?.id,
+    });
+
+    // Populate client and assigned agent details
+    const populatedItinerary = await Itinerary.findById(
+      itinerary._id
+    )
+      .populate("client")
+      .populate("assignedAgent", "name email");
+
+    return res.status(201).json({
+      success: true,
+      message: "Itinerary created successfully",
+      data: populatedItinerary,
+    });
+  } catch (error) {
+    return res.status(500).json({
+      success: false,
+      message: error.message,
+    });
   }
 };
 
-const createItinerary = (req, res) => saveItinerary(req, res);
 
-const withItinerary = (handler, errorMessage) => async (req, res) => {
-  if (!isObjectIdOrHexString(req.params.id)) return failure(res, 400, "Invalid itinerary ID");
 
-  try {
-    const itinerary = await Itinerary.findOne({ ...active, _id: req.params.id }).select("-assignedAgent").lean();
-    if (!itinerary) return failure(res, 404, "Itinerary not found");
-    return await handler(req, res, itinerary);
-  } catch (error) {
-    console.error(errorMessage, error);
-    return failure(res, 500, errorMessage);
-  }
-};
 
-const updateItinerary = withItinerary(saveItinerary, "Failed to update itinerary");
-const getItineraryById = withItinerary(
-  (req, res, data) => res.json({ success: true, data: { ...data, ...packageContent(data) } }),
-  "Failed to fetch itinerary"
-);
-
+// GET ALL ITINERARIES WITH SEARCH, FILTER & PAGINATION
 const getAllItineraries = async (req, res) => {
   try {
-    const { search, status, tourType, page, limit } = req.query;
-    const filter = { ...active };
-    if (typeof status === "string" && status) filter.status = status;
-    if (typeof tourType === "string" && tourType) filter.tourType = tourType;
-    if (typeof search === "string" && search.trim()) {
-      const pattern = { $regex: RegExp.escape(search.trim()), $options: "i" };
-      filter.$or = ["itineraryName", "destination", "title", "itineraryId"].map((field) => ({ [field]: pattern }));
+    const {
+      search,
+      status,
+      tourType,
+      page = 1,
+      limit = 10,
+    } = req.query;
+
+    // Build filter query
+    const filter = {};
+
+    // Search by itinerary title or itinerary ID
+    if (search) {
+      filter.$or = [
+        {
+          title: {
+            $regex: search,
+            $options: "i",
+          },
+        },
+        {
+          itineraryId: {
+            $regex: search,
+            $options: "i",
+          },
+        },
+      ];
     }
 
-    const query = Itinerary.find(filter).select("-assignedAgent").sort({ _id: -1 }).lean();
-    if (page === undefined && limit === undefined) {
-      return res.json({ success: true, data: await query });
+    // Filter by status
+    if (status) {
+      filter.status = status.toUpperCase();
     }
 
-    const perPage = Math.min(100, Math.max(1, parseInt(limit, 10) || 10));
+    // Filter by tour type
+    if (tourType) {
+      filter.tourType = tourType.toUpperCase();
+    }
+
+    // Pagination
+    const currentPage = Math.max(1, parseInt(page, 10) || 1);
+    const itemsPerPage = Math.min(
+      100,
+      Math.max(1, parseInt(limit, 10) || 10)
+    );
+
+    const skip = (currentPage - 1) * itemsPerPage;
+
+    // Get total matching records
     const total = await Itinerary.countDocuments(filter);
-    const totalPages = Math.ceil(total / perPage);
-    const currentPage = Math.min(Math.max(1, parseInt(page, 10) || 1), Math.max(1, totalPages));
-    const data = await query.skip((currentPage - 1) * perPage).limit(perPage);
-    return res.json({ success: true, data, total, totalPages, currentPage });
+
+    // Fetch itineraries
+    const itineraries = await Itinerary.find(filter)
+      .populate(
+        "client",
+        "clientId fullName email mobileNumber city status"
+      )
+      .populate(
+        "assignedAgent",
+        "name email role"
+      )
+      .sort({ createdAt: -1 })
+      .skip(skip)
+      .limit(itemsPerPage);
+
+    return res.status(200).json({
+      success: true,
+      total,
+      currentPage,
+      totalPages: Math.ceil(total / itemsPerPage),
+      limit: itemsPerPage,
+      data: itineraries,
+    });
   } catch (error) {
-    console.error("Get Itineraries Error:", error);
-    return failure(res, 500, "Failed to fetch itineraries");
+    return res.status(500).json({
+      success: false,
+      message: error.message,
+    });
   }
 };
 
-const deleteItinerary = withItinerary(async (req, res, itinerary) => {
-  const filter = { ...active, _id: itinerary._id };
-  if (isLegacy(itinerary)) {
-    // Preserve the existing soft-delete behavior for legacy records.
-    const result = await Itinerary.collection.updateOne(filter, { $set: { isDeleted: true }, $inc: { __v: 1 } });
-    if (!result.matchedCount) return failure(res, 404, "Itinerary not found");
-  } else {
-    const result = await Itinerary.deleteOne(filter);
-    if (!result.deletedCount) return failure(res, 404, "Itinerary not found");
-  }
-  return res.json({ success: true, message: "Itinerary deleted successfully" });
-}, "Failed to delete itinerary");
 
-module.exports = { createItinerary, getAllItineraries, getItineraryById, updateItinerary, deleteItinerary };
+// GET SINGLE ITINERARY
+const getItineraryById = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    const itinerary = await Itinerary.findById(id)
+      .populate("client", "clientId fullName email mobileNumber city status")
+      .populate("assignedAgent", "name email role");
+
+    if (!itinerary) {
+      return res.status(404).json({
+        success: false,
+        message: "Itinerary not found",
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      data: itinerary,
+    });
+  } catch (error) {
+    return res.status(500).json({
+      success: false,
+      message: error.message,
+    });
+  }
+};
+
+// // UPDATE ITINERARY
+const updateItinerary = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    const itinerary = await Itinerary.findById(id);
+
+    if (!itinerary) {
+      return res.status(404).json({
+        success: false,
+        message: "Itinerary not found",
+      });
+    }
+
+    const updatedItinerary = await Itinerary.findByIdAndUpdate(
+      id,
+      {
+        ...req.body,
+        updatedBy: req.user?._id || req.user?.id,
+      },
+      {
+        new: true,
+        runValidators: true,
+      }
+    )
+      .populate("client", "clientId fullName email mobileNumber city status")
+      .populate("assignedAgent", "name email role");
+
+    return res.status(200).json({
+      success: true,
+      message: "Itinerary updated successfully",
+      data: updatedItinerary,
+    });
+  } catch (error) {
+    return res.status(500).json({
+      success: false,
+      message: error.message,
+    });
+  }
+};
+
+
+// DELETE ITINERARY
+const deleteItinerary = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    const itinerary = await Itinerary.findById(id);
+
+    if (!itinerary) {
+      return res.status(404).json({
+        success: false,
+        message: "Itinerary not found",
+      });
+    }
+
+    await Itinerary.findByIdAndDelete(id);
+
+    return res.status(200).json({
+      success: true,
+      message: "Itinerary deleted successfully",
+    });
+  } catch (error) {
+    return res.status(500).json({
+      success: false,
+      message: error.message,
+    });
+  }
+};
+module.exports = {
+  createItinerary,
+  getAllItineraries,
+  getItineraryById,
+  updateItinerary,
+  deleteItinerary,
+};

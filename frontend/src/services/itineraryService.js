@@ -1,30 +1,32 @@
+
 import api from "./api";
 
-const requestConfig = (body) => body instanceof FormData
-  ? { headers: { "Content-Type": "multipart/form-data" } }
-  : undefined;
-
-export const createItinerary = async (body) => {
-  const { data } = await api.post("/itineraries", body, requestConfig(body));
+// Create Itinerary
+export const createItinerary = async (itineraryData) => {
+  const { data } = await api.post("/itineraries", itineraryData);
   return data;
 };
 
-export const updateItinerary = async (id, body) => {
-  const { data } = await api.patch(`/itineraries/${encodeURIComponent(id)}`, body, requestConfig(body));
-  return data;
-};
-
+// Get All Itineraries
 export const getItineraries = async (params = {}) => {
   const { data } = await api.get("/itineraries", { params });
   return data;
 };
 
-export const deleteItinerary = async (id) => {
-  const { data } = await api.delete(`/itineraries/${encodeURIComponent(id)}`);
+// Get Single Itinerary
+export const getItineraryById = async (id) => {
+  const { data } = await api.get(`/itineraries/${id}`);
   return data;
 };
 
-export const getItineraryById = async (id) => {
-  const { data } = await api.get(`/itineraries/${encodeURIComponent(id)}`);
+// Update Itinerary
+export const updateItinerary = async (id, itineraryData) => {
+  const { data } = await api.patch(`/itineraries/${id}`, itineraryData);
+  return data;
+};
+
+// Delete Itinerary
+export const deleteItinerary = async (id) => {
+  const { data } = await api.delete(`/itineraries/${id}`);
   return data;
 };
