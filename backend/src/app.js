@@ -1,6 +1,8 @@
 
 const express = require("express");
 const cors = require("cors");
+const { existsSync } = require("node:fs");
+const path = require("node:path");
 
 const userRoutes = require("./routes/userRoutes");
 const clientRoutes = require("./routes/clientRoutes");
@@ -25,12 +27,25 @@ app.use("/api/hotels", hotelRoutes);
 app.use("/api/meal-plans", mealPlanRoutes);
 app.use("/api/transportations", transportationRoutes);
 
-// Home Route
-app.get("/", (req, res) => {
+const apiHealth = (req, res) => {
   res.status(200).json({
     success: true,
     message: "Tokio Travel API is running",
   });
-});
+};
+
+app.get("/api/health", apiHealth);
+
+const frontend = path.resolve(__dirname, "../dist");
+const frontendEntry = path.join(frontend, "index.html");
+
+if (existsSync(frontendEntry)) {
+  app.use(express.static(frontend, { index: false }));
+  app.get(["/", "/admin", "/admin/*path", "/share/client"], (req, res) => {
+    res.sendFile(frontendEntry);
+  });
+} else {
+  app.get("/", apiHealth);
+}
 
 module.exports = app;
