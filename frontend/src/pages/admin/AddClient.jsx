@@ -37,6 +37,14 @@ function AddClient() {
   });
 
   const [loading, setLoading] = useState(false);
+  const [duplicateContacts, setDuplicateContacts] = useState(null);
+
+  const email = formData.email.trim().toLowerCase();
+  const mobileDigits = formData.mobileNumber.replace(/\D/g, "");
+  const emailError = duplicateContacts?.email === email ? duplicateContacts.errors.email : undefined;
+  const mobileError = duplicateContacts?.mobileDigits === mobileDigits
+    ? duplicateContacts.errors.mobileNumber
+    : undefined;
 
   // Handle Input Changes
   const handleChange = (e) => {
@@ -51,6 +59,7 @@ function AddClient() {
   // Create Client
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (emailError || mobileError) return;
 
     const adminId = currentUser?.id || currentUser?._id;
 
@@ -62,6 +71,8 @@ function AddClient() {
 
     const clientData = {
       ...formData,
+      email,
+      mobileNumber: formData.mobileNumber.trim(),
       numberOfAdults: Number(formData.numberOfAdults),
       numberOfChildren: Number(formData.numberOfChildren),
       numberOfInfants: Number(formData.numberOfInfants),
@@ -77,6 +88,12 @@ function AddClient() {
 
       navigate("/admin/clients");
     } catch (error) {
+      const errors = error.response?.data?.errors;
+      if (error.response?.status === 409 && (errors?.email || errors?.mobileNumber)) {
+        setDuplicateContacts({ email, mobileDigits, errors });
+        return;
+      }
+
       console.error("Create Client Error:", error);
 
       alert(
@@ -168,9 +185,14 @@ function AddClient() {
                     value={formData.email}
                     onChange={handleChange}
                     placeholder="Enter email address"
+                    aria-invalid={emailError ? true : undefined}
+                    aria-describedby={emailError ? "add-client-email-error" : undefined}
                     className={inputClass}
                     required
                   />
+                  {emailError && (
+                    <p id="add-client-email-error" role="alert" className="mt-1 text-sm text-red-700">{emailError}</p>
+                  )}
                 </div>
 
                 <div>
@@ -185,9 +207,14 @@ function AddClient() {
                     value={formData.mobileNumber}
                     onChange={handleChange}
                     placeholder="Enter mobile number"
+                    aria-invalid={mobileError ? true : undefined}
+                    aria-describedby={mobileError ? "add-client-mobile-error" : undefined}
                     className={inputClass}
                     required
                   />
+                  {mobileError && (
+                    <p id="add-client-mobile-error" role="alert" className="mt-1 text-sm text-red-700">{mobileError}</p>
+                  )}
                 </div>
 
                 <div>

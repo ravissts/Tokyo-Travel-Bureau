@@ -41,6 +41,17 @@ const apiHealth = (req, res) => {
 
 app.get("/api/health", apiHealth);
 
+const itinerarySite = path.resolve(__dirname, "../public-itinerary");
+const itineraryEntry = path.join(itinerarySite, "index.html");
+if (existsSync(itineraryEntry)) {
+  app.use("/tokiotravel", express.static(itinerarySite, { index: false }));
+  app.get(["/tokiotravel", "/tokiotravel/:name/:clientCode"], (_req, res) => res.set({
+    "Cache-Control": "private, no-store",
+    "Referrer-Policy": "no-referrer",
+    "X-Robots-Tag": "noindex, nofollow",
+  }).sendFile(itineraryEntry));
+}
+
 const frontend = path.resolve(__dirname, "../dist");
 const frontendEntry = path.join(frontend, "index.html");
 if (existsSync(frontendEntry)) {

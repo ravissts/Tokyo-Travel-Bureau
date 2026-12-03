@@ -1,5 +1,25 @@
 @import "tailwindcss";
 
+svg.lucide:not(footer svg) {
+  color: var(--color-amber-600);
+}
+
+footer svg {
+  color: white;
+}
+
+@utility travel-icon-mask {
+  display: block;
+  background-color: var(--color-amber-600);
+  mask-position: center;
+  mask-repeat: no-repeat;
+  mask-size: contain;
+}
+
+footer .travel-icon-mask {
+  background-color: white;
+}
+
 @font-face {
   font-family: "League Spartan";
   src: url("./assets/fonts/league-spartan-latin.woff2") format("woff2");
@@ -55,6 +75,81 @@
 
 @utility travel-section {
   @apply scroll-mt-20 space-y-3 border-t border-slate-200 pt-4 sm:space-y-4 sm:pt-5;
+}
+
+@utility flight-banner {
+  background: #e9f6f9 url("./assets/images/flight-banner.png") right center / cover no-repeat;
+
+  @media (width >= 48rem) {
+    background-size: 100% 100%;
+  }
+
+  @media print {
+    background: white;
+  }
+}
+
+@utility package-card {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+
+  &[data-category] {
+    border-color: var(--package-border);
+    background-color: var(--package-surface);
+  }
+
+  &[data-category="inclusions"] {
+    --package-surface: #e6f7ed;
+    --package-border: #b9e7c9;
+    --package-accent: #166534;
+    --package-marker: "✓  ";
+    --package-art-position: left;
+  }
+
+  &[data-category="exclusions"] {
+    --package-surface: #fce9ec;
+    --package-border: #f5c9d1;
+    --package-accent: #b91c1c;
+    --package-marker: "×  ";
+    --package-art-position: center;
+  }
+
+  &[data-category="important"] {
+    --package-surface: #fff3dc;
+    --package-border: #f2d398;
+    --package-accent: #92400e;
+    --package-marker: "◉  ";
+    --package-art-position: right;
+  }
+
+  &::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: auto 0 0 auto;
+    width: min(68%, 17rem);
+    height: min(100%, 13rem);
+    background: url("./assets/images/package-card-art.png") var(--package-art-position) bottom / 300% 100% no-repeat;
+    mask-image: linear-gradient(to right, transparent, #000 73%);
+    opacity: 0.48;
+  }
+
+  & ul > li::marker {
+    content: var(--package-marker);
+    color: var(--package-accent);
+    font-weight: 700;
+  }
+
+  @media print {
+    &[data-category] {
+      background-color: white;
+    }
+
+    &::before {
+      display: none;
+    }
+  }
 }
 
 @utility travel-meta {

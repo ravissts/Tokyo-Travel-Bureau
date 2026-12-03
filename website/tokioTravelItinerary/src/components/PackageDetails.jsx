@@ -1,4 +1,4 @@
-
+import { Check, Info, X } from "lucide-react";
 import formatRichText from "../utils/formatRichText";
 
 function PackageDetails({ details = {} }) {
@@ -20,7 +20,7 @@ function PackageDetails({ details = {} }) {
 
     return (
       <div
-        className="travel-rich-text type-copy text-slate-600 [&_ul]:list-disc [&_ul]:pl-6 [&_ol]:list-decimal [&_ol]:pl-6 [&_strong]:font-semibold [&_strong]:text-slate-800"
+        className="travel-rich-text type-copy text-slate-800 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_strong]:font-semibold"
         dangerouslySetInnerHTML={{
           __html: formatRichText(html),
         }}
@@ -29,25 +29,29 @@ function PackageDetails({ details = {} }) {
   };
 
   const sections = [
-    { title: "Inclusions", content: inclusions },
-    { title: "Exclusions", content: exclusions },
-    { title: "Important Information", content: importantPoints },
+    { title: "Inclusions", content: inclusions, icon: Check, variant: "inclusions" },
+    { title: "Exclusions", content: exclusions, icon: X, variant: "exclusions" },
+    { title: "Important Information", content: importantPoints, icon: Info, variant: "important" },
   ];
 
   return (
-    <div className="space-y-2.5 sm:space-y-3">
+    <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,18rem),1fr))] gap-3 sm:gap-4 print:block">
       {sections.map(
-        (section) =>
-          hasContent(section.content) && (
+        ({ title, content, icon: Icon, variant }) =>
+          hasContent(content) && (
             <section
-              key={section.title}
-              className="travel-card w-full"
+              key={variant}
+              data-category={variant}
+              className="package-card travel-card min-h-36 print:mb-3"
             >
-              <h4 className="mb-1.5 border-b border-slate-200 pb-1.5 type-heading text-travel-card-title text-[#063d54]">
-                {section.title}
+              <h4 className="mb-2 flex items-center gap-2 type-heading text-travel-card-title text-(--package-accent)">
+                <span aria-hidden="true" className="grid size-7 shrink-0 place-items-center rounded-full bg-(--package-accent) text-white">
+                  <Icon size={16} strokeWidth={2.5} />
+                </span>
+                {title}
               </h4>
 
-              {renderContent(section.content)}
+              {renderContent(content)}
             </section>
           )
       )}

@@ -10,12 +10,23 @@ const { assignmentSummaries, withAssignmentTransaction, applyAssignments } = req
 // CREATE CLIENT
 // ======================================
 
+const duplicateContactMessages = {
+  email: "A client with this email address already exists.",
+  mobileNumber: "A client with this mobile number already exists.",
+};
+
+const duplicateClientResponse = (res, fields) => res.status(409).json({
+  success: false,
+  message: "A client with these contact details already exists.",
+  errors: Object.fromEntries(fields.map((field) => [field, duplicateContactMessages[field]])),
+});
+
 const createClient = async (req, res) => {
   try {
     const {
       fullName,
-      email,
-      mobileNumber,
+      email: submittedEmail,
+      mobileNumber: submittedMobile,
       alternateNumber,
       address,
       city,
@@ -28,11 +39,15 @@ const createClient = async (req, res) => {
       internalNotes,
     } = req.body;
 
+    const email = typeof submittedEmail === "string" ? submittedEmail.trim().toLowerCase() : "";
+    const mobileNumber = ["number", "string"].includes(typeof submittedMobile) ? String(submittedMobile).trim() : "";
+    const mobileDigits = mobileNumber.replace(/\D/g, "");
+
     // Required field validation
     if (
       !fullName ||
       !email ||
-      !mobileNumber ||
+      !mobileDigits ||
       numberOfAdults === undefined ||
       numberOfChildren === undefined ||
       numberOfInfants === undefined ||
@@ -54,37 +69,62 @@ const createClient = async (req, res) => {
       });
     }
 
-    // Generate unique Client ID
-    const counter = await ClientCounter.findOneAndUpdate(
-      { name: "client" },
-      {
-        $inc: { sequence: 1 },
-        $setOnInsert: { name: "client" },
-      },
-      {
-        returnDocument: "after",
-        upsert: true,
+    const client = await Client.db.transaction(async (session) => {
+      // Write the shared counter first so concurrent creates cannot both pass the duplicate check.
+      const counter = await ClientCounter.findOneAndUpdate(
+        { name: "client" },
+        { $inc: { sequence: 1 }, $setOnInsert: { name: "client" } },
+        { returnDocument: "after", upsert: true, session }
+      );
+
+      const [duplicates] = await Client.aggregate([
+        {
+          $project: {
+            email: {
+              $eq: [
+                { $toLower: { $trim: { input: { $ifNull: ["$email", ""] } } } },
+                { $literal: email },
+              ],
+            },
+            mobileNumber: {
+              $eq: [
+                {
+                  $reduce: {
+                    input: { $regexFindAll: { input: { $toString: { $ifNull: ["$mobileNumber", ""] } }, regex: "[0-9]+" } },
+                    initialValue: "",
+                    in: { $concat: ["$$value", "$$this.match"] },
+                  },
+                },
+                mobileDigits,
+              ],
+            },
+          },
+        },
+        { $match: { $or: [{ email: true }, { mobileNumber: true }] } },
+        { $group: { _id: null, email: { $max: "$email" }, mobileNumber: { $max: "$mobileNumber" } } },
+      ]).session(session);
+
+      if (duplicates) {
+        const fields = Object.keys(duplicateContactMessages).filter((field) => duplicates[field]);
+        throw Object.assign(new Error("Duplicate client contact details"), { duplicateContactFields: fields });
       }
-    );
 
-    const clientId = `CL-${String(counter.sequence).padStart(5, "0")}`;
-
-    // Create client
-    const client = await Client.create({
-      clientId,
-      fullName,
-      email,
-      mobileNumber,
-      alternateNumber,
-      address,
-      city,
-      numberOfAdults,
-      numberOfChildren,
-      numberOfInfants,
-      assignedAgent,
-      status,
-      specialRequirements,
-      internalNotes,
+      return new Client({
+        clientId: `CL-${String(counter.sequence).padStart(5, "0")}`,
+        fullName,
+        email,
+        mobileNumber,
+        alternateNumber,
+        address,
+        city,
+        numberOfAdults,
+        numberOfChildren,
+        numberOfInfants,
+        assignedAgent,
+        status,
+        specialRequirements,
+        internalNotes,
+      }).save({ session });
     });
 
     res.status(201).json({
@@ -93,6 +133,16 @@ const createClient = async (req, res) => {
       client,
     });
   } catch (error) {
+    if (error.duplicateContactFields) return duplicateClientResponse(res, error.duplicateContactFields);
+    if (error.code === 11000) {
+      const keys = error.keyPattern ?? error.keyValue ?? {};
+      const fields = Object.keys(duplicateContactMessages).filter((field) => Object.hasOwn(keys, field));
+      if (fields.length) return duplicateClientResponse(res, fields);
+      return res.status(409).json({
+        success: false,
+        message: "A client record conflicted during creation. Please try again.",
+      });
+    }
     console.error("Create Client Error:", error);
 
     res.status(500).json({

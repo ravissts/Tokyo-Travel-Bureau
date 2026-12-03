@@ -42,7 +42,7 @@ export default function SiteFooter() {
           <address className="mt-2.5 type-copy not-italic">
             <ul className="space-y-2">
               <li className="flex items-start gap-2">
-                <img src={phoneIcon} alt="" className={`${iconStyles} brightness-0 invert`} />
+                <span aria-hidden="true" className={`${iconStyles} travel-icon-mask`} style={{ maskImage: `url("${phoneIcon}")` }} />
                 <a href="tel:+919818601809" className={linkStyles}>+91-9818601809</a>
               </li>
               <li className="flex items-start gap-2">

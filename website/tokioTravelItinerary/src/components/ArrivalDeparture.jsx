@@ -1,10 +1,11 @@
-import { ChevronRight } from "lucide-react";
+import { Plane } from "lucide-react";
 
-function FlightAirport({ airport, date, time }) {
+function FlightAirport({ label, airport, date, time, arrival = false }) {
   return (
-    <div className="min-w-0 text-center">
+    <div className={`min-w-0 ${arrival ? "text-right" : "text-left"}`}>
+      <p className="type-copy font-semibold text-travel-navy">{label}</p>
       {(date || time) && (
-        <div className="travel-meta justify-center">
+        <div className={`travel-meta ${arrival ? "justify-end" : ""}`}>
           {date && (
             <p className="type-heading text-travel-card-title text-travel-navy">
               {new Date(date).toLocaleDateString("en-IN")}
@@ -24,39 +25,45 @@ function ArrivalDeparture({ flights = [] }) {
   if (!flights.length) return null;
 
   return (
-    <div className="space-y-2.5 sm:space-y-3">
+    <div className="space-y-2.5">
       {flights.map((flight, index) => {
         return (
           <article
             key={flight._id || index}
-            className="travel-card grid items-center gap-3 lg:grid-cols-[minmax(0,14rem)_minmax(0,1fr)] lg:gap-5"
+            className="grid grid-cols-2 items-start gap-3 rounded-2xl border border-white/70 bg-white/85 p-3 shadow-travel-card sm:p-4 lg:grid-cols-[auto_minmax(0,1fr)_minmax(0,1.65fr)_minmax(0,1fr)] lg:items-center lg:gap-5 print:border-slate-200 print:bg-white"
           >
-            <div className="min-w-0 border-b border-slate-200 pb-2 text-center lg:border-r lg:border-b-0 lg:py-1 lg:pr-4">
-              <h4 className="travel-meta justify-center type-heading text-travel-card-title text-travel-navy">
-                {flight.airlineName || flight.flightNumber || "Flight Details"}
-                {flight.airlineName && flight.flightNumber && (
-                  <span>{flight.flightNumber}</span>
-                )}
+            <span aria-hidden="true" className="hidden size-13 place-items-center rounded-full bg-travel-navy text-white lg:grid">
+              <Plane size={25} />
+            </span>
+            <FlightAirport
+              label="Departure"
+              airport={flight.departureAirport}
+              date={flight.departureDate}
+              time={flight.departureTime}
+            />
+            <div className="col-span-2 row-start-2 min-w-0 text-center lg:col-span-1 lg:row-auto">
+              <div aria-hidden="true" className="mx-auto flex max-w-md items-center gap-2 px-2 text-travel-navy">
+                <span className="h-px flex-1 bg-travel-navy/30" />
+                <Plane size={23} className="shrink-0 rotate-45" />
+                <span className="relative h-px flex-1 bg-travel-navy/70">
+                  <span className="absolute right-0 top-1/2 size-2 -translate-y-1/2 rounded-full bg-travel-navy" />
+                </span>
+              </div>
+              <h4 className="mt-0.5 wrap-anywhere type-heading text-travel-card-title text-travel-navy">
+                {flight.flightNumber ? `Flight: ${flight.flightNumber}` : flight.airlineName || "Flight Details"}
               </h4>
-              {flight.type && <p className="mt-1 type-label text-slate-600">Type: {flight.type}</p>}
+              {flight.flightNumber && flight.airlineName && (
+                <p className="wrap-anywhere type-copy text-travel-navy">{flight.airlineName}</p>
+              )}
+              {flight.type && <p className="type-label text-slate-600">Type: {flight.type}</p>}
             </div>
-
-            <div className="grid min-w-0 items-center gap-1.5 sm:grid-cols-[minmax(0,1fr)_minmax(3rem,0.4fr)_minmax(0,1fr)] sm:gap-3">
-              <FlightAirport
-                airport={flight.departureAirport}
-                date={flight.departureDate}
-                time={flight.departureTime}
-              />
-              <span aria-hidden="true" className="mx-auto flex h-8 w-8 rotate-90 items-center text-travel-navy sm:w-full sm:max-w-32 sm:rotate-0">
-                <span className="h-1 flex-1 rounded-full bg-current" />
-                <ChevronRight size={27} strokeWidth={3} className="-ml-3 shrink-0" />
-              </span>
-              <FlightAirport
-                airport={flight.arrivalAirport}
-                date={flight.arrivalDate}
-                time={flight.arrivalTime}
-              />
-            </div>
+            <FlightAirport
+              label="Arrival"
+              airport={flight.arrivalAirport}
+              date={flight.arrivalDate}
+              time={flight.arrivalTime}
+              arrival
+            />
           </article>
         );
       })}

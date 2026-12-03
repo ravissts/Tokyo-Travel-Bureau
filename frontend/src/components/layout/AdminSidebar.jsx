@@ -7,8 +7,8 @@ import {
   Hotel,
   ArrowLeftRight,
   Utensils,
-  MessageSquare,
-  Bell,
+
+
   Settings,
   LogOut,
   ChevronRight,
@@ -52,16 +52,8 @@ const menuItems = [
     icon: Utensils,
   },
  
-  {
-    name: "Enquiries",
-    path: "/admin/enquiries",
-    icon: MessageSquare,
-  },
-  {
-    name: "Notifications",
-    path: "/admin/notifications",
-    icon: Bell,
-  },
+
+
 ];
 
 

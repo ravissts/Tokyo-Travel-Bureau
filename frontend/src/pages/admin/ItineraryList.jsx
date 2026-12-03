@@ -126,16 +126,14 @@ function ItineraryDaysTable({ onDayDeleted }) {
         <>
           <div className="overflow-x-auto border-t border-black" tabIndex={0} role="region" aria-label="Day-wise itinerary table">
             <table className="w-full min-w-[850px] border-collapse text-left text-[#757d91]">
-              <thead className="bg-white text-sm tracking-wide text-[#626678]">
+              <thead className="bg-[#E9F6F9] text-sm tracking-wide text-[#626678]">
                 <tr>{dayColumns.map(([key, label]) => (
                   <th key={label} scope="col" className={dayCell + " whitespace-nowrap"}
                     aria-sort={sort.key === key ? (sort.descending ? "descending" : "ascending") : undefined}>
                     {key ? (
-                      <button type="button" className="flex w-full items-center justify-between gap-3 text-left font-semibold"
+                      <button type="button" className="w-full text-left font-semibold"
                         onClick={() => { setSort({ key, descending: sort.key === key && !sort.descending }); setPage(1); }}>
-                        {label}<span aria-hidden="true" className={sort.key === key ? "text-[#8185d6]" : "text-slate-300"}>
-                          {sort.key === key ? (sort.descending ? "?" : "?") : "?"}
-                        </span>
+                        {label}
                       </button>
                     ) : label}
                   </th>
@@ -147,10 +145,10 @@ function ItineraryDaysTable({ onDayDeleted }) {
                   const selectedDay = { position: row.index + 1, version: row.version };
                   return (
                     <tr key={row.id} className="odd:bg-[#f6f6f6] even:bg-white">
-                      <td className={dayCell + " min-w-56"}>{row.name || "?"}</td>
+                      <td className={dayCell + " min-w-56"}>{row.name || "—"}</td>
                       <td className={dayCell + " whitespace-nowrap"}>{dayText(row.day)}</td>
-                      <td className={dayCell}>{row.photo ? <img loading="lazy" src={row.photo} alt="" className="size-10 object-cover" /> : "?"}</td>
-                      <td className={dayCell + " min-w-40"}>{row.packageName || "?"}</td>
+                      <td className={dayCell}>{row.photo ? <img loading="lazy" src={row.photo} alt="" className="size-10 object-cover" /> : "—"}</td>
+                      <td className={dayCell + " min-w-40"}>{row.packageName || "—"}</td>
                       <td className={dayCell}><Link to={parent + "/edit"} state={{ selectedDay }} className={dayAction}
                         aria-label={"Edit " + dayText(row.day) + " in " + row.packageName}>Edit</Link></td>
                       <td className={dayCell}><button type="button" className={dayAction + " text-red-700"} onClick={() => removeDay(row)} disabled={Boolean(deleting)}

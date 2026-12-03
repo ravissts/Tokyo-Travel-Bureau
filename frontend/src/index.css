@@ -9,3 +9,44 @@
 body {
   font-family: Arial, sans-serif;
 }
+
+/* Accent the icon strokes independently of their surrounding text. */
+#root svg.lucide {
+  stroke: var(--crm-icon-stroke, #08738a);
+}
+
+#root svg.lucide:is(.lucide-trash, .lucide-trash-2, .lucide-log-out),
+#root :where(.text-red-500, .text-red-600, .text-red-700) > svg.lucide {
+  --crm-icon-stroke: #c0263d;
+}
+
+#root :where(.text-amber-700, .text-amber-800, .text-orange-600, .text-orange-700) > svg.lucide {
+  --crm-icon-stroke: #a95512;
+}
+
+#root :where(.text-blue-600, .text-blue-700, .text-sky-600, .text-sky-700) > svg.lucide {
+  --crm-icon-stroke: #1769b2;
+}
+
+#root :where(.text-green-600, .text-green-700, .text-emerald-600, .text-emerald-700) > svg.lucide {
+  --crm-icon-stroke: #087b55;
+}
+
+#root :is(a, button).text-white > svg.lucide,
+#root :is(a, button).text-white > span > svg.lucide {
+  --crm-icon-stroke: #a8edf4;
+}
+
+#root a.text-white > svg.lucide-message-circle {
+  --crm-icon-stroke: #c7ffe2;
+}
+
+#root aside:has(nav[aria-label="Admin navigation"]) svg.lucide {
+  stroke: currentColor;
+}
+
+@media (forced-colors: active) {
+  #root svg.lucide {
+    stroke: currentColor;
+  }
+}

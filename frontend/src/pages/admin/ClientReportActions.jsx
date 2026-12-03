@@ -125,7 +125,7 @@ export default function ClientReportActions({ clientId, name }) {
 
         const websiteUrl =
           import.meta.env.VITE_CLIENT_WEBSITE_URL ||
-          "http://localhost:5173";
+          (import.meta.env.DEV ? "http://localhost:5174" : window.location.origin);
 
         const url = new URL(
           `/tokiotravel/${createSlug(clientName)}/${encodeURIComponent(clientCode)}`,

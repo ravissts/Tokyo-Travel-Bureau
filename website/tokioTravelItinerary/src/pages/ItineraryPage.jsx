@@ -387,10 +387,10 @@ function ItineraryPage() {
                           ? "arrivals"
                           : undefined
                       }
-                      className="travel-section"
+                      className="travel-section flight-banner rounded-2xl border border-slate-200 px-3 pb-3 sm:px-5 sm:pb-5"
                     >
                       <h3 className="type-heading text-travel-section travel-section-heading">
-                        Arrival and Departure
+                        Arrivals &amp; Departures
                       </h3>
 
                       <ArrivalDeparture
@@ -407,7 +407,7 @@ function ItineraryPage() {
                           ? "package"
                           : undefined
                       }
-                      className="travel-section"
+                      className="travel-section rounded-2xl border border-slate-200 bg-linear-to-b from-travel-mist/60 to-white px-3 pb-3 sm:px-5 sm:pb-5"
                     >
                       <h3 className="type-heading text-travel-section travel-section-heading">
                         Package Details
