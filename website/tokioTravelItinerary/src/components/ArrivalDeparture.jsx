@@ -3,13 +3,17 @@ import { ChevronRight } from "lucide-react";
 function FlightAirport({ airport, date, time }) {
   return (
     <div className="min-w-0 text-center">
-      {date && (
-        <p className="type-heading text-travel-navy">
-          {new Date(date).toLocaleDateString("en-IN")}
-        </p>
+      {(date || time) && (
+        <div className="travel-meta justify-center">
+          {date && (
+            <p className="type-heading text-travel-card-title text-travel-navy">
+              {new Date(date).toLocaleDateString("en-IN")}
+            </p>
+          )}
+          {time && <p className="text-travel-emphasis tabular-nums text-slate-700">{time}</p>}
+        </div>
       )}
-      {time && <p className="mt-2 text-lg tabular-nums text-slate-700">{time}</p>}
-      <p className="mt-2 wrap-break-word type-copy text-slate-700 sm:mt-3">
+      <p className="mt-1 wrap-break-word type-copy text-slate-700">
         {airport || "\u2014"}
       </p>
     </div>
@@ -20,24 +24,24 @@ function ArrivalDeparture({ flights = [] }) {
   if (!flights.length) return null;
 
   return (
-    <div className="space-y-4 sm:space-y-5">
+    <div className="space-y-2.5 sm:space-y-3">
       {flights.map((flight, index) => {
         return (
           <article
             key={flight._id || index}
-            className="travel-card grid items-center gap-5 lg:grid-cols-[minmax(0,14rem)_minmax(0,1fr)] lg:gap-8"
+            className="travel-card grid items-center gap-3 lg:grid-cols-[minmax(0,14rem)_minmax(0,1fr)] lg:gap-5"
           >
-            <div className="min-w-0 border-b border-slate-200 pb-4 text-center lg:border-r lg:border-b-0 lg:py-2 lg:pr-6">
-              <h4 className="wrap-break-word type-heading text-travel-navy">
+            <div className="min-w-0 border-b border-slate-200 pb-2 text-center lg:border-r lg:border-b-0 lg:py-1 lg:pr-4">
+              <h4 className="travel-meta justify-center type-heading text-travel-card-title text-travel-navy">
                 {flight.airlineName || flight.flightNumber || "Flight Details"}
                 {flight.airlineName && flight.flightNumber && (
-                  <span className="block">{flight.flightNumber}</span>
+                  <span>{flight.flightNumber}</span>
                 )}
               </h4>
-              {flight.type && <p className="mt-2 type-label text-slate-600">Type: {flight.type}</p>}
+              {flight.type && <p className="mt-1 type-label text-slate-600">Type: {flight.type}</p>}
             </div>
 
-            <div className="grid min-w-0 items-center gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(3rem,0.4fr)_minmax(0,1fr)] sm:gap-5">
+            <div className="grid min-w-0 items-center gap-1.5 sm:grid-cols-[minmax(0,1fr)_minmax(3rem,0.4fr)_minmax(0,1fr)] sm:gap-3">
               <FlightAirport
                 airport={flight.departureAirport}
                 date={flight.departureDate}

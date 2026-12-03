@@ -3,7 +3,7 @@ import { NavLink, useNavigate } from "react-router-dom";
 import {
   LayoutDashboard,
   Map,
-  Plane,
+ 
   Hotel,
   ArrowLeftRight,
   Utensils,
@@ -35,11 +35,7 @@ const menuItems = [
     path: "/admin/itineraries",
     icon: Map,
   },
-  {
-    name: "Tours",
-    path: "/admin/tours",
-    icon: Plane,
-  },
+ 
   {
     name: "Hotels",
     path: "/admin/hotels",

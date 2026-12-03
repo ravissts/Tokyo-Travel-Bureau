@@ -1,9 +1,39 @@
 @import "tailwindcss";
 
+@font-face {
+  font-family: "League Spartan";
+  src: url("./assets/fonts/league-spartan-latin.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 300 700;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Playfair Display";
+  src: url("./assets/fonts/playfair-display-latin.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 600 700;
+  font-display: swap;
+}
+
 @theme {
+  --font-sans: "League Spartan", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Playfair Display", ui-serif, Georgia, serif;
   --color-travel-navy: #063d54;
   --color-travel-mist: #e9f6f9;
   --shadow-travel-card: 0 1px 2px rgb(6 61 84 / 4%), 0 8px 24px -12px rgb(6 61 84 / 18%);
+  --text-travel-hero: clamp(1.875rem, 4.65vw, 3.5rem);
+  --text-travel-hero--line-height: 1.12;
+  --text-travel-title: clamp(1.4375rem, 1.15rem + 0.95vw, 1.75rem);
+  --text-travel-title--line-height: 1.25;
+  --text-travel-section: clamp(1.6875rem, 1.5rem + 0.65vw, 2rem);
+  --text-travel-section--line-height: 1.3;
+  --text-travel-card-title: clamp(1.1875rem, 1.05rem + 0.55vw, 1.375rem);
+  --text-travel-card-title--line-height: 1.35;
+  --text-travel-subtitle: 1.125rem;
+  --text-travel-subtitle--line-height: 1.4;
+  --text-travel-emphasis: 1.0625rem;
+  --text-travel-emphasis--line-height: 1.5;
 }
 
 @utility travel-shell {
@@ -11,7 +41,7 @@
 }
 
 @utility travel-card {
-  @apply min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-travel-card sm:p-6 lg:p-7;
+  @apply min-w-0 rounded-2xl border border-slate-200 bg-white p-3 shadow-travel-card sm:p-4 lg:p-5;
 }
 
 @utility travel-photo {
@@ -23,8 +53,33 @@
   text-wrap: balance;
 }
 
+@utility travel-section {
+  @apply scroll-mt-20 space-y-3 border-t border-slate-200 pt-4 sm:space-y-4 sm:pt-5;
+}
+
+@utility travel-meta {
+  @apply flex min-w-0 flex-wrap items-baseline gap-x-1.5 gap-y-0 wrap-anywhere;
+}
+
 @utility travel-rich-text {
+  font-weight: 300;
   overflow-wrap: anywhere;
+
+  & :where(p, div, h1, h2, h3, h4, h5, h6, ul, ol, blockquote, pre) {
+    margin-block: 0 !important;
+  }
+
+  & :where(p, div, h1, h2, h3, h4, h5, h6, ul, ol, blockquote, pre) + :where(p, div, h1, h2, h3, h4, h5, h6, ul, ol, blockquote, pre) {
+    margin-block-start: 0.5rem !important;
+  }
+
+  & li + li {
+    margin-top: 0.25rem;
+  }
+
+  & :not(pre, pre *) > br + br + br {
+    display: none;
+  }
 
   & img {
     max-width: 100%;
@@ -39,19 +94,16 @@
 }
 
 @utility type-heading {
-  font-family: var(--font-serif);
-  font-size: clamp(1.5rem, 1.2rem + 1vw, 1.875rem);
-  line-height: 1.25;
-  font-weight: 600;
+  @apply font-serif font-semibold;
 }
 
 @utility type-copy {
-  font-size: 1rem;
-  line-height: 1.625;
+  font-size: 0.9375rem;
+  line-height: 1.65;
 }
 
 @utility type-label {
-  font-size: 0.875rem;
+  font-size: 0.84375rem;
   line-height: 1.5;
 }
 

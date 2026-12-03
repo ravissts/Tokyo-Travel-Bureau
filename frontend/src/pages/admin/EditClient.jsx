@@ -1,5 +1,5 @@
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import {
   ArrowLeft,
@@ -9,6 +9,7 @@ import {
   Users,
   MapPin,
   FileText,
+  Image as ImageIcon,
   Map,
   Trash2,
 } from "lucide-react";
@@ -38,6 +39,21 @@ function EditClient() {
   const [itineraryError, setItineraryError] = useState("");
   const [itineraryRetry, setItineraryRetry] = useState(0);
   const [notesEdited, setNotesEdited] = useState(false);
+  const [heroImageUrls, setHeroImageUrls] = useState([]);
+  const [newHeroImages, setNewHeroImages] = useState([]);
+  const [removeHeroImage, setRemoveHeroImage] = useState(false);
+  const [heroImageError, setHeroImageError] = useState("");
+
+  const heroPreviewUrls = useRef([]);
+  const heroPreviews = [
+    ...(removeHeroImage ? [] : heroImageUrls),
+    ...newHeroImages.map(({ preview }) => preview),
+  ];
+
+  useEffect(() => () => {
+    heroPreviewUrls.current.forEach((preview) => URL.revokeObjectURL(preview));
+    heroPreviewUrls.current = [];
+  }, [id]);
 
   const [formData, setFormData] = useState({
     fullName: "",
@@ -79,6 +95,10 @@ function EditClient() {
         setOriginalItineraries(itineraries);
         setAssignedItineraries(itineraries);
         setNotesEdited(false);
+        setHeroImageUrls(client.heroImageUrls?.length ? client.heroImageUrls : [client.heroImageUrl].filter(Boolean));
+        setNewHeroImages([]);
+        setRemoveHeroImage(false);
+        setHeroImageError("");
 
         setFormData({
           fullName: client.fullName || "",
@@ -164,7 +184,15 @@ function EditClient() {
       const remove = [...original].filter((id) => !assigned.has(id));
       if (add.length || remove.length) clientData.itineraryChanges = { add, remove };
 
-      const response = await updateClient(id, clientData);
+      let payload = clientData;
+      if (removeHeroImage) clientData.removeHeroImage = true;
+      if (newHeroImages.length) {
+        payload = new FormData();
+        payload.append("clientData", JSON.stringify(clientData));
+        newHeroImages.forEach(({ file }) => payload.append("heroImage", file));
+      }
+
+      const response = await updateClient(id, payload);
 
       alert(response.message || "Client updated successfully!");
 
@@ -186,6 +214,24 @@ function EditClient() {
 
   const labelClass =
     "mb-2! block text-sm font-semibold text-slate-800";
+
+  const handleHeroImageChange = (event) => {
+    const files = Array.from(event.currentTarget.files);
+    event.currentTarget.value = "";
+    if (!files.length) return;
+    if (heroPreviews.length + files.length > 10) {
+      setHeroImageError("You can add up to 10 hero images in total.");
+      return;
+    }
+    if (files.some((file) => !/^image\/(jpeg|png|webp|gif)$/.test(file.type) || file.size > 5 * 1024 * 1024)) {
+      setHeroImageError("Choose JPEG, PNG, WebP, or GIF images up to 5 MB each.");
+      return;
+    }
+    setHeroImageError("");
+    const pending = files.map((file) => ({ file, preview: URL.createObjectURL(file) }));
+    heroPreviewUrls.current.push(...pending.map(({ preview }) => preview));
+    setNewHeroImages((current) => [...current, ...pending]);
+  };
 
   return (
     <div className="min-h-dvh bg-[#f3f7f9] lg:flex">
@@ -492,6 +538,57 @@ function EditClient() {
                         setItineraryRetry((value) => value + 1);
                       }}>Try Again</button>
                     </div>
+                  )}
+                </div>
+              </section>
+
+              <section aria-labelledby="edit-client-hero-title" className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4! shadow-sm sm:p-6!">
+                <div className="mb-4! flex items-center gap-3 border-b border-slate-200 pb-3! sm:mb-5! sm:pb-4!">
+                  <div className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#E9F6F9] text-[#063d54]">
+                    <ImageIcon size={20} aria-hidden="true" />
+                  </div>
+                  <h3 id="edit-client-hero-title" className="text-lg font-semibold tracking-tight text-[#063d54]">Hero Section Image</h3>
+                </div>
+                {heroPreviews.length > 0 && (
+                  <div className={`mb-3! grid max-w-md gap-2 ${heroPreviews.length > 1 ? "grid-cols-2" : ""}`}>
+                    {heroPreviews.map((preview, index) => (
+                      <img key={`${preview}-${index}`} src={preview} alt={`Client hero image preview ${index + 1}`} className="aspect-video w-full rounded-xl border border-slate-200 object-cover" />
+                    ))}
+                  </div>
+                )}
+                <div className="max-w-md">
+                  <label htmlFor="edit-client-hero-image" className={labelClass}>
+                    Add hero images
+                  </label>
+                  <input
+                    id="edit-client-hero-image"
+                    type="file"
+                    multiple
+                    accept="image/jpeg,image/png,image/webp,image/gif"
+                    aria-describedby="edit-client-hero-hint"
+                    onChange={handleHeroImageChange}
+                    disabled={saving}
+                    className={inputClass}
+                  />
+                  <p id="edit-client-hero-hint" className="mt-2! text-xs leading-5 text-slate-600">
+                    Add photos one at a time or together (JPEG, PNG, WebP, or GIF, up to 5 MB each). {heroPreviews.length} of 10 photos. Select Update Client to save.
+                  </p>
+                  {heroImageError && <p role="alert" className="mt-2! text-sm text-red-700">{heroImageError}</p>}
+                  {heroPreviews.length > 0 && (
+                    <button
+                      type="button"
+                      disabled={saving}
+                      onClick={() => {
+                        heroPreviewUrls.current.forEach((preview) => URL.revokeObjectURL(preview));
+                        heroPreviewUrls.current = [];
+                        setNewHeroImages([]);
+                        setRemoveHeroImage(heroImageUrls.length > 0);
+                        setHeroImageError("");
+                      }}
+                      className="mt-2! inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2! text-sm font-semibold text-red-700 hover:bg-red-50 disabled:opacity-50"
+                    >
+                      <Trash2 size={15} aria-hidden="true" /> Remove all hero images
+                    </button>
                   )}
                 </div>
               </section>

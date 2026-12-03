@@ -32,7 +32,8 @@ export const getSharedClient = async (token, signal) =>
 
 // Update Client
 export const updateClient = async (id, clientData) => {
-  const { data } = await api.patch(`/clients/${id}`, clientData);
+  const config = clientData instanceof FormData ? { headers: { "Content-Type": "multipart/form-data" } } : undefined;
+  const { data } = await api.patch(`/clients/${id}`, clientData, config);
   return data;
 };
 

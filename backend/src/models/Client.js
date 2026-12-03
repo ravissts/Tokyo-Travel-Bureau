@@ -99,6 +99,17 @@ const clientSchema = new mongoose.Schema(
       select: false,
     },
 
+    heroImageUrl: {
+      type: String,
+      select: false,
+    },
+
+    heroImageUrls: {
+      type: [String],
+      default: undefined,
+      select: false,
+    },
+
     isDeleted: {
       type: Boolean,
       default: false,

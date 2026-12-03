@@ -2,6 +2,7 @@
 const Client = require("../models/Client");
 const ClientCounter = require("../models/ClientCounter");
 const User = require("../models/User");
+const cloudinary = require("../config/cloudinary");
 const { isObjectIdOrHexString } = require("mongoose");
 const { assignmentSummaries, withAssignmentTransaction, applyAssignments } = require("./clientItineraryController");
 
@@ -211,7 +212,7 @@ const getClientById = async (req, res) => {
     const client = await Client.findOne({
       _id: req.params.id,
       isDeleted: false,
-    }).populate("assignedAgent", "name email");
+    }).select("+heroImageUrl +heroImageUrls").populate("assignedAgent", "name email");
 
     if (!client) {
       return res.status(404).json({
@@ -238,7 +239,29 @@ const getClientById = async (req, res) => {
 // UPDATE CLIENT
 // ======================================
 
+const uploadClientHero = (file) => {
+  const { cloud_name, api_key, api_secret } = cloudinary.config();
+  if (!cloud_name || !api_key || !api_secret) {
+    throw Object.assign(new Error("Hero image uploads require Cloudinary configuration."), { status: 503 });
+  }
+
+  return new Promise((resolve, reject) => {
+    const options = {
+      folder: "client-heroes",
+      resource_type: "image",
+      allowed_formats: ["jpg", "jpeg", "png", "webp", "gif"],
+    };
+    cloudinary.uploader.upload_stream(options, (error, asset) => {
+      if (error) reject(Object.assign(new Error("Unable to upload the hero image."), { status: 502 }));
+      else resolve(asset);
+    }).end(file.buffer);
+  });
+};
+
 const updateClient = async (req, res) => {
+  const uploadedHeroes = [];
+  const heroFiles = req.files ?? [];
+  let saved = false;
   try {
     const {
       fullName,
@@ -255,7 +278,12 @@ const updateClient = async (req, res) => {
       specialRequirements,
       internalNotes,
       itineraryChanges,
+      removeHeroImage,
     } = req.body;
+
+    if (removeHeroImage !== undefined && removeHeroImage !== true) {
+      return res.status(400).json({ success: false, message: "Invalid hero image removal request." });
+    }
 
     let add = [];
     let remove = [];
@@ -302,10 +330,29 @@ const updateClient = async (req, res) => {
 
     const filter = { _id: req.params.id, isDeleted: false };
     const save = async (session) => {
-      const client = await Client.findOne(filter).session(session ?? null);
+      const query = Client.findOne(filter).session(session ?? null);
+      if (heroFiles.length || removeHeroImage) query.select("+heroImageUrl +heroImageUrls");
+      const client = await query;
       if (!client) throw Object.assign(new Error("Client not found"), { status: 404 });
       for (const [key, value] of Object.entries(updates)) {
         if (value !== undefined) client[key] = value;
+      }
+      if (heroFiles.length) {
+        const existingImages = removeHeroImage ? [] : (
+          client.heroImageUrls?.length ? client.heroImageUrls : [client.heroImageUrl].filter(Boolean)
+        );
+        if (existingImages.length + heroFiles.length > 10) {
+          throw Object.assign(new Error("You can add up to 10 hero images in total."), { status: 400 });
+        }
+        await client.validate();
+        for (const file of heroFiles.slice(uploadedHeroes.length)) {
+          uploadedHeroes.push(await uploadClientHero(file));
+        }
+        client.heroImageUrls = [...existingImages, ...uploadedHeroes.map((asset) => asset.secure_url)];
+        client.heroImageUrl = undefined;
+      } else if (removeHeroImage) {
+        client.heroImageUrls = undefined;
+        client.heroImageUrl = undefined;
       }
       await client.save(session ? { session } : undefined);
       if (session) {
@@ -317,6 +364,7 @@ const updateClient = async (req, res) => {
     };
 
     const client = add.length || remove.length ? await withAssignmentTransaction(save) : await save();
+    saved = true;
 
     res.status(200).json({
       success: true,
@@ -324,6 +372,12 @@ const updateClient = async (req, res) => {
       client: (await assignmentSummaries([client]))[0],
     });
   } catch (error) {
+    if (!saved && uploadedHeroes.length && !error.hasErrorLabel?.("UnknownTransactionCommitResult")) {
+      const cleanup = await Promise.allSettled(uploadedHeroes.map((asset) => cloudinary.uploader.destroy(asset.public_id)));
+      if (cleanup.some(({ status }) => status === "rejected")) {
+        console.error("Could not clean up unsaved client hero images");
+      }
+    }
     if (error.status) return res.status(error.status).json({ success: false, message: error.message });
     if (error.code === 11000) return res.status(409).json({ success: false, message: "This itinerary is already assigned to the client." });
     if (error.name === "DocumentNotFoundError" || error.name === "VersionError") {

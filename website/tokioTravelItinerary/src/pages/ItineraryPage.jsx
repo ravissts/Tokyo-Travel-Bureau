@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import DOMPurify from "dompurify";
+import formatRichText from "../utils/formatRichText";
 
 import heroPhotoOne from "../assets/images/1.jfif?url";
 import heroPhotoTwo from "../assets/images/2.jfif?url";
@@ -28,19 +28,23 @@ function JourneyHero({ client, destination, tripDates }) {
   const [paused, setPaused] = useState(
     () => window.matchMedia("(prefers-reduced-motion: reduce)").matches
   );
-  const images = heroImageUrls.filter((url) => !failedUrls.has(url));
+  const customImages = client.heroImageUrls?.length ? client.heroImageUrls : [client.heroImageUrl];
+  const availableCustomImages = customImages.filter((url) => url && !failedUrls.has(url));
+  const images = availableCustomImages.length
+    ? availableCustomImages
+    : heroImageUrls.filter((url) => !failedUrls.has(url));
   const slideCount = images.length;
   const activeSlide = slideCount > 0 ? slide % slideCount : 0;
 
   useEffect(() => {
     if (paused || slideCount < 2) return;
 
-    const timer = window.setInterval(() => {
-      setSlide((current) => (current + 1) % slideCount);
-    }, 6000);
+    const timer = window.setTimeout(() => {
+      setSlide((slide + 1) % slideCount);
+    }, 3000);
 
-    return () => window.clearInterval(timer);
-  }, [paused, slideCount]);
+    return () => window.clearTimeout(timer);
+  }, [paused, slide, slideCount]);
 
   const labelStyles = "type-label font-semibold uppercase tracking-[0.17em] text-[#f2d6ad]";
 
@@ -63,46 +67,54 @@ function JourneyHero({ client, destination, tripDates }) {
         <div className="absolute inset-0 bg-linear-to-r from-travel-navy/75 via-travel-navy/45 to-travel-navy/25 lg:from-travel-navy/65 lg:via-travel-navy/35 lg:to-travel-navy/10" />
       </div>
 
-      <div className="travel-shell flex min-h-[440px] flex-col items-center justify-center py-10 text-center [text-shadow:0_1px_3px_#031e2b,0_2px_12px_#031e2b] sm:py-12 lg:min-h-[500px] print:[text-shadow:none]">
-        <p className={`${labelStyles} flex items-center gap-3`}>
+      <div className="travel-shell flex min-h-[360px] flex-col items-center justify-center py-7 text-center [text-shadow:0_1px_3px_#031e2b,0_2px_12px_#031e2b] sm:py-8 lg:min-h-[400px] print:[text-shadow:none]">
+        <p className={`${labelStyles} flex items-center gap-2`}>
           <span aria-hidden="true" className="h-px w-8 bg-current" />
           YOUR JOURNEY BEGINS
         </p>
 
-        <h1 id="journey-heading" className="mt-4 max-w-4xl wrap-break-word font-serif text-[clamp(2rem,5vw,3.75rem)] leading-[1.08] text-balance">
+        <h1 id="journey-heading" className="mt-2.5 max-w-4xl wrap-break-word font-serif text-travel-hero text-balance">
           {destination ? `A JOURNEY THROUGH ${destination.toUpperCase()}` : "YOUR TRAVEL ITINERARY"}
         </h1>
 
-        {client.fullName && <p className="mt-5 text-lg font-semibold">Welcome, {client.fullName}</p>}
+        {client.fullName && <p className="mt-2.5 text-travel-emphasis font-semibold">Welcome, {client.fullName}</p>}
         <p className="mt-1 type-copy text-white/90">
           Explore the experiences and details of your upcoming trip.
         </p>
 
-        <dl className="mt-6 grid max-w-4xl gap-3 divide-y divide-white/25 rounded-2xl border border-white/30 bg-travel-navy/80 px-4 py-3 backdrop-blur-sm sm:grid-cols-3 sm:gap-0 sm:divide-x sm:divide-y-0 sm:p-5 print:bg-travel-navy">
-          <div className="min-w-0 wrap-break-word sm:pr-4">
+        <dl className="mt-4 grid max-w-4xl gap-1.5 divide-y divide-white/25 rounded-2xl border border-white/30 bg-travel-navy/80 px-3 py-2 backdrop-blur-sm sm:grid-cols-3 sm:gap-0 sm:divide-x sm:divide-y-0 sm:p-3 print:bg-travel-navy">
+          <div className="travel-meta justify-center sm:pr-3">
             <dt className={labelStyles}>Destination</dt>
-            <dd className="mt-1.5 type-copy font-medium">{destination || "Unavailable"}</dd>
+            <dd className="type-copy font-medium">{destination || "Unavailable"}</dd>
           </div>
-          <div className="min-w-0 wrap-break-word pt-3 sm:px-4 sm:pt-0">
+          <div className="travel-meta justify-center pt-1.5 sm:px-3 sm:pt-0">
             <dt className={labelStyles}>Travellers</dt>
-            <dd className="mt-1.5 type-copy font-medium">
+            <dd className="type-copy font-medium">
               {client.numberOfAdults ?? 0} Adults, {client.numberOfChildren ?? 0} Children, {client.numberOfInfants ?? 0} Infants
             </dd>
           </div>
-          <div className="min-w-0 wrap-break-word pt-3 sm:pl-4 sm:pt-0">
+          <div className="travel-meta justify-center pt-1.5 sm:pl-3 sm:pt-0">
             <dt className={labelStyles}>Trip Dates</dt>
-            <dd className="mt-1.5 type-copy font-medium">{tripDates}</dd>
+            <dd className="type-copy font-medium">{tripDates}</dd>
           </div>
         </dl>
 
         {slideCount > 1 && (
-          <div className="mt-5 flex items-center gap-4 print:hidden">
-            <span aria-hidden="true" className="h-0.5 w-12 bg-white/35">
-              <span
-                className="block h-full bg-[#f2d6ad] transition-[width] duration-500 motion-reduce:transition-none"
-                style={{ width: `${((activeSlide + 1) / slideCount) * 100}%` }}
-              />
-            </span>
+          <div className="mt-2 flex flex-wrap items-center justify-center gap-x-2 print:hidden">
+            <div role="group" aria-label="Journey photos" className="flex min-w-0 flex-wrap justify-center">
+              {images.map((url, index) => (
+                <button
+                  key={url}
+                  type="button"
+                  aria-label={`Show photo ${index + 1}`}
+                  aria-current={index === activeSlide ? "true" : undefined}
+                  onClick={() => setSlide(index)}
+                  className="group grid size-8 cursor-pointer place-items-center rounded-full focus-visible:outline-2 focus-visible:outline-[#f2d6ad]"
+                >
+                  <span className={`size-2 rounded-full ring-1 ring-white transition-colors group-hover:bg-[#f2d6ad] motion-reduce:transition-none ${index === activeSlide ? "bg-[#f2d6ad]" : "bg-white/35"}`} />
+                </button>
+              ))}
+            </div>
             <span className="text-xs tabular-nums text-white/90" aria-label={`Photo ${activeSlide + 1} of ${slideCount}`}>
               {activeSlide + 1} / {slideCount}
             </span>
@@ -221,7 +233,7 @@ function ItineraryPage() {
 
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center text-[#063d54]">
+      <div className="flex min-h-screen items-center justify-center type-copy text-[#063d54]">
         Loading your itinerary...
       </div>
     );
@@ -230,7 +242,7 @@ function ItineraryPage() {
   if (error) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-slate-50 p-6">
-        <p className="text-center text-red-600">{error}</p>
+        <p className="text-center type-copy text-red-600">{error}</p>
       </div>
     );
   }
@@ -275,10 +287,10 @@ function ItineraryPage() {
         />
       )}
 
-      <main className="pb-10 sm:pb-14">
+      <main className="pb-6 sm:pb-8">
         {/* All Assigned Itineraries */}
         {itineraries.length > 0 && (
-          <section id="itinerary" className="scroll-mt-24 space-y-10 sm:space-y-14">
+          <section id="itinerary" className="scroll-mt-20 space-y-6 sm:space-y-9">
             {itineraries.map((item, index) => {
               const itineraryId = `itinerary-${index + 1}`;
 
@@ -293,27 +305,27 @@ function ItineraryPage() {
               return (
                 <article key={item._id || index}>
                   {/* Itinerary Overview */}
-                  <header className="border-y border-slate-200/70 bg-linear-to-b from-travel-mist to-white py-8 text-center sm:py-11">
+                  <header className="border-y border-slate-200/70 bg-linear-to-b from-travel-mist to-white py-5 text-center sm:py-7">
                     <div className="travel-shell">
                       {item.destination && (
-                        <p className="mb-4 wrap-break-word type-label font-semibold tracking-[0.16em] text-travel-navy uppercase">
+                        <p className="mb-2 wrap-break-word type-heading text-travel-title text-travel-navy uppercase">
                           {item.destination}
                         </p>
                       )}
 
-                      <h2 className="mx-auto max-w-5xl rounded-xl border border-slate-200 bg-white px-4 py-3 type-heading wrap-break-word text-travel-navy shadow-travel-card sm:px-6 sm:py-4">
+                      <h2 className="mx-auto max-w-5xl rounded-xl border border-slate-200 bg-white px-3 py-2 font-sans text-travel-title font-bold wrap-break-word text-travel-navy shadow-travel-card sm:px-5 sm:py-2.5">
                         {item.itineraryName}
                       </h2>
 
                       {item.tourDescription && (
                         <>
-                          <h3 className="mt-5 type-heading text-[#063d54]">
+                          <h3 className="mt-3 type-heading text-travel-section text-[#063d54]">
                             Trip Overview
                           </h3>
                           <div
-                            className="travel-rich-text mx-auto mt-3 max-w-4xl type-copy text-slate-700 [&_div]:text-center! [&_p]:text-center! [&_p+p]:mt-3 [&_strong]:font-semibold [&_strong]:text-slate-800"
+                            className="travel-rich-text mx-auto mt-2 max-w-4xl type-copy text-slate-700 [&_div]:text-center! [&_p]:text-center! [&_strong]:font-semibold [&_strong]:text-slate-800"
                             dangerouslySetInnerHTML={{
-                              __html: DOMPurify.sanitize(item.tourDescription),
+                              __html: formatRichText(item.tourDescription),
                             }}
                           />
                         </>
@@ -323,8 +335,8 @@ function ItineraryPage() {
 
                   {/* Day Navigation */}
                   {item.days?.length > 0 && (
-                    <div className="travel-shell py-6 text-center sm:py-8">
-                      <h3 id={`${itineraryId}-days`} className="type-heading text-[#063d54]">
+                    <div className="travel-shell py-4 text-center sm:py-5">
+                      <h3 id={`${itineraryId}-days`} className="type-heading text-travel-section text-[#063d54]">
                         Itinerary
                       </h3>
 
@@ -332,10 +344,10 @@ function ItineraryPage() {
                     </div>
                   )}
 
-                  <div className="travel-shell space-y-8 sm:space-y-10">
+                  <div className="travel-shell space-y-5 sm:space-y-7">
                   {/* Day Details */}
                   {item.days?.length > 0 && (
-                    <div className="space-y-6 sm:space-y-8">
+                    <div className="space-y-4 sm:space-y-5">
                       {item.days.map((day, dayIndex) => (
                         <ItineraryDay
                           key={
@@ -355,9 +367,9 @@ function ItineraryPage() {
                   {hasStay && (
                     <section
                       id={index === firstStayIndex ? "stay" : undefined}
-                      className="scroll-mt-24 space-y-4 border-t border-slate-200 pt-6 sm:space-y-5 sm:pt-8"
+                      className="travel-section"
                     >
-                      <h3 className="type-heading travel-section-heading">
+                      <h3 className="type-heading text-travel-section travel-section-heading">
                         Accommodation
                       </h3>
 
@@ -375,9 +387,9 @@ function ItineraryPage() {
                           ? "arrivals"
                           : undefined
                       }
-                      className="scroll-mt-24 space-y-4 border-t border-slate-200 pt-6 sm:space-y-5 sm:pt-8"
+                      className="travel-section"
                     >
-                      <h3 className="type-heading travel-section-heading">
+                      <h3 className="type-heading text-travel-section travel-section-heading">
                         Arrival and Departure
                       </h3>
 
@@ -395,9 +407,9 @@ function ItineraryPage() {
                           ? "package"
                           : undefined
                       }
-                      className="scroll-mt-24 space-y-4 border-t border-slate-200 pt-6 sm:space-y-5 sm:pt-8"
+                      className="travel-section"
                     >
-                      <h3 className="type-heading travel-section-heading">
+                      <h3 className="type-heading text-travel-section travel-section-heading">
                         Package Details
                       </h3>
 
@@ -415,13 +427,13 @@ function ItineraryPage() {
 
         {/* Empty State */}
         {itineraries.length === 0 && (
-          <div className="mx-auto max-w-7xl px-4 pt-8 sm:px-6 lg:px-8">
+          <div className="mx-auto max-w-7xl px-4 pt-5 sm:px-6 lg:px-8">
             <div className="travel-card text-center">
-              <h2 className="type-heading text-[#063d54]">
+              <h2 className="type-heading text-travel-title text-[#063d54]">
                 No Itinerary Available
               </h2>
 
-              <p className="mt-2 text-slate-500">
+              <p className="mt-2 type-copy text-slate-500">
                 No itineraries have been assigned to you yet.
               </p>
             </div>

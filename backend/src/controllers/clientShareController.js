@@ -48,7 +48,7 @@ const getPublicClientReport = async (req, res) => {
   const client = await Client.findOne({
     clientId: clientCode,
     isDeleted: false,
-  }).select("_id").lean();
+  }).select("_id heroImageUrl heroImageUrls").lean();
 
   if (!client) return notFound(res);
 
@@ -56,6 +56,8 @@ const getPublicClientReport = async (req, res) => {
 
   if (!data) return notFound(res);
 
+  if (client.heroImageUrl) data.client.heroImageUrl = client.heroImageUrl;
+  if (client.heroImageUrls?.length) data.client.heroImageUrls = client.heroImageUrls;
   return res.json({ success: true, data });
 };
 

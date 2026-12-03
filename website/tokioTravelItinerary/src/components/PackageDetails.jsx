@@ -1,5 +1,5 @@
 
-import DOMPurify from "dompurify";
+import formatRichText from "../utils/formatRichText";
 
 function PackageDetails({ details = {} }) {
   const inclusions = details.inclusions;
@@ -20,9 +20,9 @@ function PackageDetails({ details = {} }) {
 
     return (
       <div
-        className="travel-rich-text type-copy text-slate-600 [&_ul]:list-disc [&_ul]:pl-6 [&_ol]:list-decimal [&_ol]:pl-6 [&_li]:mb-2 [&_p]:mb-2 [&_strong]:font-semibold [&_strong]:text-slate-800"
+        className="travel-rich-text type-copy text-slate-600 [&_ul]:list-disc [&_ul]:pl-6 [&_ol]:list-decimal [&_ol]:pl-6 [&_strong]:font-semibold [&_strong]:text-slate-800"
         dangerouslySetInnerHTML={{
-          __html: DOMPurify.sanitize(html),
+          __html: formatRichText(html),
         }}
       />
     );
@@ -35,7 +35,7 @@ function PackageDetails({ details = {} }) {
   ];
 
   return (
-    <div className="space-y-4 sm:space-y-5">
+    <div className="space-y-2.5 sm:space-y-3">
       {sections.map(
         (section) =>
           hasContent(section.content) && (
@@ -43,7 +43,7 @@ function PackageDetails({ details = {} }) {
               key={section.title}
               className="travel-card w-full"
             >
-              <h4 className="mb-3 border-b border-slate-200 pb-3 font-serif text-xl font-semibold sm:text-2xl text-[#063d54]">
+              <h4 className="mb-1.5 border-b border-slate-200 pb-1.5 type-heading text-travel-card-title text-[#063d54]">
                 {section.title}
               </h4>
 

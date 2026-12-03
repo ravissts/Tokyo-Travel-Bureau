@@ -1,5 +1,6 @@
 
 const express = require("express");
+const multer = require("multer");
 const itineraryImages = require("../middleware/itineraryImages");
 
 const {
@@ -31,6 +32,40 @@ const {
 
 const router = express.Router();
 
+const uploadHeroImage = multer({
+  storage: multer.memoryStorage(),
+  limits: { files: 10, fileSize: 5 * 1024 * 1024, fields: 1 },
+  fileFilter: (_req, file, callback) => {
+    if (!/^image\/(jpeg|png|webp|gif)$/.test(file.mimetype)) {
+      return callback(new Error("Choose a JPEG, PNG, WebP, or GIF image."));
+    }
+    callback(null, true);
+  },
+}).array("heroImage", 10);
+
+const parseHeroImage = (req, res, next) => {
+  if (!req.is("multipart/form-data")) return next();
+
+  uploadHeroImage(req, res, (error) => {
+    if (error) {
+      const message = error.code === "LIMIT_FILE_SIZE"
+        ? "Each hero image must be 5 MB or smaller."
+        : error.code === "LIMIT_FILE_COUNT" ? "Select up to 10 hero images." : error.message;
+      return res.status(400).json({ success: false, message });
+    }
+    try {
+      const data = JSON.parse(req.body.clientData);
+      if (!data || typeof data !== "object" || Array.isArray(data) || !req.files?.length) {
+        throw new Error("Client details and a hero image are required.");
+      }
+      req.body = data;
+      next();
+    } catch {
+      res.status(400).json({ success: false, message: "Client details and a hero image are required." });
+    }
+  });
+};
+
 // Public share route: token verification happens inside getSharedClient
 router.get("/shared", getSharedClient);
 
@@ -55,7 +90,7 @@ router.patch(
 );
 
 router.get("/:id", getClientById);
-router.patch("/:id", updateClient);
+router.patch("/:id", parseHeroImage, updateClient);
 router.delete("/:id", deleteClient);
 
 module.exports = router;

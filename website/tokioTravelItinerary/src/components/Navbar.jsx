@@ -34,7 +34,7 @@ function Navbar({ sections = {}, onDownloadPDF }) {
 
   return (
     <header className="sticky top-0 z-50 w-full border-b border-slate-200 bg-white/95 shadow-travel-card backdrop-blur-sm print:hidden">
-      <div className="travel-shell flex min-h-18 items-center justify-between gap-3 lg:min-h-20">
+      <div className="travel-shell flex min-h-16 items-center justify-between gap-2 lg:min-h-17">
 
         {/* Logo */}
         <a href="#" className="shrink-0">
@@ -46,7 +46,7 @@ function Navbar({ sections = {}, onDownloadPDF }) {
         </a>
 
         {/* Desktop Navigation */}
-        <nav className="hidden items-center gap-3 lg:flex xl:gap-6">
+        <nav className="hidden items-center gap-2 lg:flex xl:gap-4">
           {navItems.map((item) => (
             <button
               key={item.id}
@@ -80,13 +80,13 @@ function Navbar({ sections = {}, onDownloadPDF }) {
 
       {/* Mobile Navigation */}
       {menuOpen && (
-        <div className="border-t border-slate-200/80 bg-white px-4 pb-5 pt-3 sm:px-6 lg:hidden">
+        <div className="border-t border-slate-200/80 bg-white px-4 pb-3 pt-2 sm:px-6 lg:hidden">
           <nav className="flex flex-col gap-1">
             {navItems.map((item) => (
               <button
                 key={item.id}
                 onClick={() => handleNavigation(item.id)}
-                className="min-h-11 rounded-lg px-3 py-3 text-left type-label font-medium tracking-wide text-slate-700 transition-colors duration-200 hover:bg-[#E9F6F9] hover:text-[#063d54] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#063d54] motion-reduce:transition-none"
+                className="min-h-11 rounded-lg px-3 py-2 text-left type-label font-medium tracking-wide text-slate-700 transition-colors duration-200 hover:bg-[#E9F6F9] hover:text-[#063d54] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#063d54] motion-reduce:transition-none"
               >
                 {item.label}
               </button>
@@ -97,7 +97,7 @@ function Navbar({ sections = {}, onDownloadPDF }) {
                 setMenuOpen(false);
                 onDownloadPDF?.();
               }}
-              className={`mt-3 flex ${pdfButtonStyles}`}
+              className={`mt-2 flex ${pdfButtonStyles}`}
             >
               <Download size={17} />
               Download PDF
