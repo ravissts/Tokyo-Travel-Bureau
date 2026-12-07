@@ -7,6 +7,7 @@ import {
   Hotel,
   ArrowLeftRight,
   Utensils,
+  Ticket,
 
 
   Settings,
@@ -50,6 +51,11 @@ const menuItems = [
     name: "Meal Plans",
     path: "/admin/meal-plans",
     icon: Utensils,
+  },
+  {
+    name: "E-Voucher",
+    path: "/admin/e-vouchers",
+    icon: Ticket,
   },
  
 

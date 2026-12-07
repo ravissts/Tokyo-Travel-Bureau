@@ -10,11 +10,13 @@ const itineraryRoutes = require("./routes/itineraryRoutes");
 const hotelRoutes = require("./routes/hotelRoutes");
 const mealPlanRoutes = require("./routes/mealPlanRoutes");
 const transportationRoutes = require("./routes/transportationRoutes");
+const voucherRoutes = require("./routes/voucherRoutes");
 
 const app = express();
 
 // Middleware
 app.use(cors());
+app.use("/api/vouchers", voucherRoutes);
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 

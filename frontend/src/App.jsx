@@ -22,6 +22,9 @@ import Transportations from "./pages/admin/Transportations";
 import AddTransportation from "./pages/admin/AddTransportation";
 import EditTransportation from "./pages/admin/EditTransportation";
 import TransportationDetails from "./pages/admin/TransportationDetails";
+import Vouchers from "./pages/admin/vouchers/Vouchers";
+import VoucherForm from "./pages/admin/vouchers/VoucherForm";
+import VoucherDetails from "./pages/admin/vouchers/VoucherDetails";
 
 function AdminItineraryRoutes() {
   const token = sessionStorage.getItem("token");
@@ -63,6 +66,10 @@ function App() {
           <Route path="/admin/itineraries/:id/edit" element={<CreateItinerary />} />
           <Route path="/admin/itineraries/:id" element={<ItineraryDetails />} />
           <Route path="/admin/clients/:clientId/itineraries/:assignmentId/edit" element={<CreateItinerary />} />
+          <Route path="/admin/e-vouchers" element={<Vouchers />} />
+          <Route path="/admin/e-vouchers/add" element={<VoucherForm />} />
+          <Route path="/admin/e-vouchers/:id" element={<VoucherDetails />} />
+          <Route path="/admin/e-vouchers/:id/edit" element={<VoucherForm />} />
         </Route>
 
         <Route path="/admin/hotels" element={<Hotels />} />
